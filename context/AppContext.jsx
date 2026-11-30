@@ -95,6 +95,10 @@ function aplicarEventoNaLista(setLista, payload, ordenar) {
 }
 
 const porNome = (a, b) => (a.nome || '').localeCompare(b.nome || '');
+// A equipe: em ordem alfabética, com quem quase nunca é escolhido como
+// responsável no fim (profiles.fim_da_lista, supabase/profiles_fim_da_lista_migration.sql).
+// Sem a coluna no banco, fica só a ordem alfabética.
+const porEquipe = (a, b) => (a.fim_da_lista ? 1 : 0) - (b.fim_da_lista ? 1 : 0) || porNome(a, b);
 const porId = (a, b) => (a.id || 0) - (b.id || 0);
 const porOrdem = (a, b) => (a.ordem || 0) - (b.ordem || 0);
 const porCriacaoDesc = (a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''));
@@ -442,7 +446,7 @@ export const AppProvider = ({ children }) => {
             // Cadastros e listas simples: o payload basta, sem consulta nenhuma.
             produtos: (payload) => aplicarEventoNaLista(setProdutos, payload, porOrdem),
             profiles: (payload) => {
-                aplicarEventoNaLista(setUsuariosSistema, payload, porNome);
+                aplicarEventoNaLista(setUsuariosSistema, payload, porEquipe);
                 // O perfil da sessão foi lido uma vez, no login. Sem isto, tirar
                 // ou dar uma tela a alguém só valeria no próximo login dela — e
                 // o administrador não teria como saber disso. Aqui a mudança
@@ -712,7 +716,7 @@ export const AppProvider = ({ children }) => {
         // Clientes não são mais puxados integralmente aqui.
 
         const { data: listaUsuarios } = await supabase.from('profiles').select('*').order('nome', { ascending: true });
-        if (listaUsuarios) setUsuariosSistema(listaUsuarios);
+        if (listaUsuarios) setUsuariosSistema([...listaUsuarios].sort(porEquipe));
 
         const { data: listaNotas } = await supabase.from('notas_fiscais').select('*').order('created_at', { ascending: false });
         if (listaNotas) {
@@ -1314,13 +1318,13 @@ export const AppProvider = ({ children }) => {
         if (!resposta.ok) return { ok: false, erro: resultado?.error || 'erro desconhecido' };
 
         if (u.id) {
-            setUsuariosSistema(prev => prev.map(x => x.id === resultado.perfil.id ? resultado.perfil : x));
+            setUsuariosSistema(prev => prev.map(x => x.id === resultado.perfil.id ? resultado.perfil : x).sort(porEquipe));
             // Editar o próprio perfil (o caso comum: o administrador mexendo nas
             // próprias telas) precisa refletir na sessão sem esperar o evento de
             // tempo real, que não chega para quem fez a mudança em algumas rotas.
             if (resultado.perfil.id === usuario?.id) setUsuario(prev => ({ ...prev, ...resultado.perfil }));
         } else {
-            setUsuariosSistema(prev => [...prev.filter(x => x.id !== resultado.perfil.id), resultado.perfil]);
+            setUsuariosSistema(prev => [...prev.filter(x => x.id !== resultado.perfil.id), resultado.perfil].sort(porEquipe));
         }
         // A rota grava o que dá e devolve o que faltou — hoje, a migração das
         // telas ainda não rodada no Supabase.
@@ -2651,7 +2655,7 @@ export const AppProvider = ({ children }) => {
 
     // (Filtros locais do Histórico foram substituídos por busca no servidor e paginação)
 
-    const opcoesStatusPermitidas = useMemo(() => isOperador ? [...STATUSES_PRODUCAO, 'Abandonado', 'Concluído'] : [...STATUSES_PRODUCAO, ...STATUSES_FINALIZADOS], [isOperador]);
+    const opcoesStatusPermitidas = useMemo(() => isOperador ? [...STATUSES_PRODUCAO, 'Concluído', 'Abandonado'] : [...STATUSES_PRODUCAO, ...STATUSES_FINALIZADOS], [isOperador]);
     const isModalTrancado = (pedidoEmEdicao && pedidoEmEdicao.status === 'Finalizado' && isOperador) ? true : false;
 
     // A segunda assinatura de tempo real ("system-alerts") foi absorvida pelo
