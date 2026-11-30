@@ -694,7 +694,7 @@ const COR_FORMA = { 'PIX': '#10b981', 'Cartão de Crédito': '#6366f1', 'Cartão
 const corForma = f => COR_FORMA[f] || '#9ca3af';
 // A cor de cada categoria de conta vem do sistema (CATEGORIAS_CONTA, em
 // lib/utils/constants.js); a de reserva só vale com o arquivo aberto fora dele.
-const COR_CATEG = DADOS.coresCategoria || { 'Despesa': '#64748B', 'Material': '#2A78D6', 'Manutenção': '#EB6834', 'Terceirização': '#6250D6', 'Impostos': '#E87BA4' };
+const COR_CATEG = DADOS.coresCategoria || { 'Despesa': '#64748B', 'Material': '#2A78D6', 'Manutenção': '#EB6834', 'Terceirização': '#6250D6', 'Impostos': '#E87BA4', 'Conta Fixa': '#0891B2' };
 // As linhas de produtos: a paleta categórica validada (dataviz), oito cores em
 // ordem fixa, com o passo próprio do escuro. Um produto fica com a cor que
 // recebeu enquanto estiver no gráfico — tirar outro não repinta os que ficam.

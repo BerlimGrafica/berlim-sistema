@@ -491,8 +491,9 @@ html:has(.gaveta:not(.sai)) { overflow: hidden; scrollbar-gutter: stable; }
 .mc-cab .ib { margin-left: auto; }
 .mc-corpo { flex: 1; min-height: 0; padding: 18px 22px 22px; overflow-y: auto; scrollbar-gutter: stable; }
 /* categoria: um seletor de cinco, com o ícone de cada uma */
-.mc-cats { display: flex; gap: 2px; padding: 3px; background: var(--realce); border-radius: 9px; overflow-x: auto; scrollbar-width: none; }
-.mc-cats button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--tinta-suave); white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
+/* as seis categorias em duas linhas de três, do mesmo tamanho */
+.mc-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; background: var(--realce); border-radius: 9px; }
+.mc-cats button { min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--tinta-suave); white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
 .mc-cats button:hover { color: var(--tinta); }
 .mc-cats button[aria-checked="true"] { background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra-leve); }
 .mc-cats .ico { width: 14px; height: 14px; }
