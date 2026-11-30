@@ -419,6 +419,11 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 /* calendário: a semana inteira — os dias do mês vizinho completam a primeira e
    a última linha, apagados, e também se escolhem */
 .viz:not(.hoje):not(.esc):not(.ini):not(.fim):not(.meio) b { color: var(--tinta-fraca); font-weight: 400; }
+/* busca: o X que limpa aparece no lugar do "/" quando há texto */
+.busca .limpar { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; color: var(--tinta-suave); }
+.busca .limpar:hover { background: var(--realce); color: var(--tinta); }
+.busca .limpar .ico { position: static; transform: none; color: inherit; }
+.busca input:placeholder-shown ~ .limpar, .busca input:not(:placeholder-shown) ~ kbd { display: none; }
 </style>
 </head>
 <body>
@@ -582,7 +587,7 @@ function render(foco) {
         <button class="btn btn-pri" data-nova>${ico('plus')}Nova conta<kbd>N</kbd></button>
       </div></div>
     <div class="busca-linha">
-      <label class="busca">${ico('search')}<input id="busca" value="${esc(est.busca)}" placeholder="Buscar conta, fornecedor ou categoria" autocomplete="off"><kbd>/</kbd></label>
+      <label class="busca">${ico('search')}<input id="busca" value="${esc(est.busca)}" placeholder="Buscar conta, fornecedor ou categoria" autocomplete="off"><button type="button" class="limpar" data-limpa-busca="busca" aria-label="Limpar busca" title="Limpar busca">${ico('x', 'ico ico-s')}</button><kbd>/</kbd></label>
       <div class="chips" role="group" aria-label="Categoria">${[['', 'Todas']].concat(Object.entries(CATEG).map(([k, v]) => [k, v.label])).map(([k, rot]) => `<button class="chip" data-cat="${esc(k)}" aria-pressed="${est.categoria === k}">${k ? ico(CATEG[k].icone) : ''}${esc(rot)}</button>`).join('')}</div>
     </div>
     ${blocoNumeros()}
@@ -1086,6 +1091,15 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight' && !est.gaveta) mudarMes(1);
 });
 render();
+
+// O X da busca: limpa o campo e avisa como se a pessoa tivesse apagado.
+document.addEventListener('click', e => {
+  const x = e.target.closest?.('[data-limpa-busca]'); if (!x) return;
+  e.preventDefault();
+  const campo = document.getElementById(x.dataset.limpaBusca); if (!campo) return;
+  campo.value = ''; campo.dispatchEvent(new Event('input', { bubbles: true }));
+  document.getElementById(x.dataset.limpaBusca)?.focus();
+});
 </script>
 </body>
 </html>

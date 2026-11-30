@@ -628,6 +628,11 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 /* calendário: a semana inteira — os dias do mês vizinho completam a primeira e
    a última linha, apagados, e também se escolhem */
 .viz:not(.hoje):not(.esc):not(.ini):not(.fim):not(.meio) b { color: var(--tinta-fraca); font-weight: 400; }
+/* busca: o X que limpa aparece no lugar do "/" quando há texto */
+.busca .limpar { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; color: var(--tinta-suave); }
+.busca .limpar:hover { background: var(--realce); color: var(--tinta); }
+.busca .limpar .ico { position: static; transform: none; color: inherit; }
+.busca input:placeholder-shown ~ .limpar, .busca input:not(:placeholder-shown) ~ kbd { display: none; }
 </style>
 </head>
 <body>
@@ -1049,7 +1054,7 @@ function telaProdutos() {
   ]) + area('a-itens elevado', 'line-chart', `Por mês<small>${mesesProdutos().ini ? `desde ${rotMesLongo(mesesProdutos().meses[0])}, o primeiro mês com venda` : 'os últimos 12 meses'} · até 8 produtos · não segue o período escolhido</small>`, '', `<div class="area-corpo" id="graf-prod">${grafProdutos()}</div>`)
     + `<div style="height:20px"></div>`
     + area('a-itens', 'list', 'Vendas por produto<small>no período escolhido</small>', rk.length ? reais(total) : '',
-      rk.length ? `<div class="ferramentas"><label class="busca">${ico('search')}<input id="busca-prod" value="${esc(est.buscaProd)}" placeholder="Buscar produto" autocomplete="off"><kbd>/</kbd></label><span class="conta" id="conta-prod"></span></div>
+      rk.length ? `<div class="ferramentas"><label class="busca">${ico('search')}<input id="busca-prod" value="${esc(est.buscaProd)}" placeholder="Buscar produto" autocomplete="off"><button type="button" class="limpar" data-limpa-busca="busca-prod" aria-label="Limpar busca" title="Limpar busca">${ico('x', 'ico ico-s')}</button><kbd>/</kbd></label><span class="conta" id="conta-prod"></span></div>
         <div class="tab-cab t-prod"><span>#</span><span></span><span>Produto</span><span>Por mês</span><span class="d">Vendido</span><span class="d">Parte</span></div>
         <div class="tab-corpo" id="tab-prod">${linhasProdutos()}</div>` : vazio('Nenhum produto faturado no período.', 'package'));
 }
@@ -1130,7 +1135,7 @@ function telaClientes() {
     { rot: 'Os 10 maiores', icone: 'star', area: 'dados', val: `${pctDe(top10, total)}<small>%</small>`, med: total ? partes([{ v: top10 }], total) : '', ctx: `do vendido no período · <b>${reais(top10)}</b>` },
     { rot: 'Vendas no balcão', icone: 'store', area: 'dados', val: dinheiro(balcao?.centavos || 0), med: total && balcao ? partes([{ v: balcao.centavos }], total) : '', ctx: balcao ? `<b>${pctTxt(balcao.centavos, total)}</b> do vendido, sem cadastro` : 'nenhuma no período' },
   ]) + area('a-dados', 'users', 'Vendas por cliente<small>no período escolhido</small>', rk.length ? reais(total) : '',
-    rk.length ? `<div class="ferramentas"><label class="busca">${ico('search')}<input id="busca-cli" value="${esc(est.buscaCli)}" placeholder="Buscar cliente" autocomplete="off"><kbd>/</kbd></label><span class="conta" id="conta-cli"></span></div>
+    rk.length ? `<div class="ferramentas"><label class="busca">${ico('search')}<input id="busca-cli" value="${esc(est.buscaCli)}" placeholder="Buscar cliente" autocomplete="off"><button type="button" class="limpar" data-limpa-busca="busca-cli" aria-label="Limpar busca" title="Limpar busca">${ico('x', 'ico ico-s')}</button><kbd>/</kbd></label><span class="conta" id="conta-cli"></span></div>
       <div class="tab-cab t-cli"><span class="d">#</span><span>Cliente</span><span class="d">O.S.</span><span class="d">Ticket médio</span><span class="d">Vendido</span><span class="d">Parte</span></div>
       <div class="tab-corpo" id="tab-cli">${linhasClientes()}</div>` : vazio('Nenhuma venda no período.', 'users'));
 }
@@ -1623,6 +1628,15 @@ addEventListener('resize', () => { fecharPop(); indicadorAnt = null; moverIndica
 ajustarSelecao();
 render('abrir');
 document.fonts?.ready.then(() => { indicadorAnt = null; moverIndicador(); moverTrilho(tela.querySelector('.seg')); });
+
+// O X da busca: limpa o campo e avisa como se a pessoa tivesse apagado.
+document.addEventListener('click', e => {
+  const x = e.target.closest?.('[data-limpa-busca]'); if (!x) return;
+  e.preventDefault();
+  const campo = document.getElementById(x.dataset.limpaBusca); if (!campo) return;
+  campo.value = ''; campo.dispatchEvent(new Event('input', { bubbles: true }));
+  document.getElementById(x.dataset.limpaBusca)?.focus();
+});
 </script>
 </body>
 </html>
