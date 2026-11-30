@@ -443,6 +443,9 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 @keyframes folhaEntra { from { transform: translateY(100%); } }
 @keyframes folhaSai { to { transform: translateY(100%); } }
 .fls-mob { display: none !important; }
+/* calendário: a semana inteira — os dias do mês vizinho completam a primeira e
+   a última linha, apagados, e também se escolhem */
+.viz:not(.hoje):not(.esc):not(.ini):not(.fim):not(.meio) b { color: var(--tinta-fraca); font-weight: 400; }
 </style>
 </head>
 <body>
@@ -777,10 +780,13 @@ function calPz(c, sel) {
   if (c.vista === 'anos') { const anos = Array.from({ length: 12 }, (_, i) => y - 5 + i);
     return cab(144, `${anos[0]} – ${anos[11]}`) + `<div class="pcal-grade">${anos.map(a => `<button type="button" class="pcal-op ${a === y ? 'on' : ''}" data-pano="${a}">${a}</button>`).join('')}</div>`; }
   let cel = '';
-  for (let i = new Date(y, m, 1).getDay(); i > 0; i--) cel += '<span></span>';
-  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
-    const iso = dataISO(new Date(y, m, d));
-    cel += `<button type="button" class="pd ${iso === HOJE ? 'hoje' : ''} ${iso === sel ? 'esc' : ''}" data-pdia="${iso}" aria-label="${dataLongaPz(iso)}" aria-pressed="${iso === sel}"><b>${d}</b></button>`;
+  // A semana inteira: os dias do mês de antes e do seguinte completam a
+  // primeira e a última linha, apagados, e também se escolhem.
+  const ult = new Date(y, m + 1, 0).getDate(), ultSem = ult + 6 - new Date(y, m, ult).getDay();
+  for (let k = 1 - new Date(y, m, 1).getDay(); k <= ultSem; k++) {
+    const dia = new Date(y, m, k), d = dia.getDate(), viz = dia.getMonth() !== m;
+    const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    cel += `<button type="button" class="pd ${viz ? 'viz' : ''} ${iso === HOJE ? 'hoje' : ''} ${iso === sel ? 'esc' : ''}" data-pdia="${iso}" aria-label="${dataLongaPz(iso)}" aria-pressed="${iso === sel}"><b>${d}</b></button>`;
   }
   return cab(1, `${MESES_PZ[m][0].toUpperCase() + MESES_PZ[m].slice(1)} de ${y}`, 'meses')
     + `<div class="pcal-sem">${SEM.map(s => `<span>${s}</span>`).join('')}</div><div class="pcal-dias">${cel}</div>`

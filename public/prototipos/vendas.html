@@ -625,6 +625,9 @@ html:has(.gaveta:not(.sai)) { overflow: hidden; scrollbar-gutter: stable; }
 html[data-troca-tema]::view-transition-old(root), html[data-troca-tema]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-troca-tema].dark::view-transition-new(root), html[data-troca-tema]:not(.dark)::view-transition-old(root) { z-index: 1; }
 html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] *::after { transition: none !important; }
+/* calendário: a semana inteira — os dias do mês vizinho completam a primeira e
+   a última linha, apagados, e também se escolhem */
+.viz:not(.hoje):not(.esc):not(.ini):not(.fim):not(.meio) b { color: var(--tinta-fraca); font-weight: 400; }
 </style>
 </head>
 <body>
@@ -1439,11 +1442,14 @@ function calHTML(c) {
     return cab(144, `${anos[0]} – ${anos[11]}`) + `<div class="cal-grade">${anos.map(a => `<button class="cal-op ${a === y ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>`; }
   const fim = c.ate || (c.de && c.hover && c.hover > c.de ? c.hover : '');
   let cel = '';
-  for (let i = new Date(y, m, 1).getDay(); i > 0; i--) cel += '<span></span>';
-  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
-    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  // A semana inteira: os dias do mês de antes e do seguinte completam a
+  // primeira e a última linha, apagados, e também se escolhem.
+  const ult = new Date(y, m + 1, 0).getDate(), ultSem = ult + 6 - new Date(y, m, ult).getDay();
+  for (let k = 1 - new Date(y, m, 1).getDay(); k <= ultSem; k++) {
+    const dia = new Date(y, m, k), d = dia.getDate(), viz = dia.getMonth() !== m;
+    const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const cls = [iso === HOJE && 'hoje', iso === c.de && 'ini', iso === c.de && fim && fim !== c.de && 'com-fim', fim && iso === fim && 'fim', c.de && fim && iso > c.de && iso < fim && 'meio'].filter(Boolean).join(' ');
-    cel += `<button class="d ${cls}" data-cdia="${iso}" aria-label="${d} de ${MESES[m]}"><b>${d}</b></button>`;
+    cel += `<button class="d ${viz ? 'viz' : ''} ${cls}" data-cdia="${iso}" aria-label="${d} de ${MESES[dia.getMonth()]}"><b>${d}</b></button>`;
   }
   const dica = !c.de ? 'Escolha o primeiro dia' : !c.ate ? `De <b>${ddmm(c.de)}</b> até…` : `<b>${ddmm(c.de)}</b> – <b>${ddmmaa(c.ate)}</b>`;
   return cab(1, `${maiuscula(MESES[m])} de ${y}`, 'meses')

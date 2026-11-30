@@ -591,6 +591,9 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
   .mc-pe .mc-msg { flex-basis: 100%; }
   .mc-par, .mc-cargos { grid-template-columns: 1fr; }
 }
+/* calendário: a semana inteira — os dias do mês vizinho completam a primeira e
+   a última linha, apagados, e também se escolhem */
+.viz:not(.hoje):not(.esc):not(.ini):not(.fim):not(.meio) b { color: var(--tinta-fraca); font-weight: 400; }
 </style>
 </head>
 <body>
@@ -1309,10 +1312,13 @@ function calMc(c, sel) {
   if (c.vista === 'anos') { const anos = Array.from({ length: 12 }, (_, i) => y - 5 + i);
     return cab(144, `${anos[0]} – ${anos[11]}`) + `<div class="pcal-grade">${anos.map(a => `<button type="button" class="pcal-op ${a === y ? 'on' : ''}" data-pano="${a}">${a}</button>`).join('')}</div>`; }
   let cel = '';
-  for (let i = new Date(y, m, 1).getDay(); i > 0; i--) cel += '<span></span>';
-  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
-    const iso = isoMc(new Date(y, m, d));
-    cel += `<button type="button" class="pd ${iso === hojeMc() ? 'hoje' : ''} ${iso === sel ? 'esc' : ''}" data-pdia="${iso}" aria-label="${dataLongaMc(iso)}" aria-pressed="${iso === sel}"><b>${d}</b></button>`;
+  // A semana inteira: os dias do mês de antes e do seguinte completam a
+  // primeira e a última linha, apagados, e também se escolhem.
+  const ult = new Date(y, m + 1, 0).getDate(), ultSem = ult + 6 - new Date(y, m, ult).getDay();
+  for (let k = 1 - new Date(y, m, 1).getDay(); k <= ultSem; k++) {
+    const dia = new Date(y, m, k), d = dia.getDate(), viz = dia.getMonth() !== m;
+    const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    cel += `<button type="button" class="pd ${viz ? 'viz' : ''} ${iso === hojeMc() ? 'hoje' : ''} ${iso === sel ? 'esc' : ''}" data-pdia="${iso}" aria-label="${dataLongaMc(iso)}" aria-pressed="${iso === sel}"><b>${d}</b></button>`;
   }
   return cab(1, `${MESES_MC[m][0].toUpperCase() + MESES_MC[m].slice(1)} de ${y}`, 'meses')
     + `<div class="pcal-sem">${SEMANA_MC.map(s => `<span>${s}</span>`).join('')}</div><div class="pcal-dias">${cel}</div>`
@@ -1795,11 +1801,14 @@ function calPeriodo(c, p) {
   // Com o início escolhido e o fim ainda não, a faixa acompanha o mouse (prévia).
   const fim = p.ate || (p.de && c.hover && c.hover > p.de ? c.hover : '');
   let cel = '';
-  for (let i = new Date(y, m, 1).getDay(); i > 0; i--) cel += '<span></span>';
-  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
-    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  // A semana inteira: os dias do mês de antes e do seguinte completam a
+  // primeira e a última linha, apagados, e também se escolhem.
+  const ult = new Date(y, m + 1, 0).getDate(), ultSem = ult + 6 - new Date(y, m, ult).getDay();
+  for (let k = 1 - new Date(y, m, 1).getDay(); k <= ultSem; k++) {
+    const dia = new Date(y, m, k), d = dia.getDate(), viz = dia.getMonth() !== m;
+    const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const cls = [iso === HOJE && 'hoje', iso === p.de && 'ini', iso === p.de && fim && fim !== p.de && 'com-fim', fim && iso === fim && 'fim', p.de && fim && iso > p.de && iso < fim && 'meio'].filter(Boolean).join(' ');
-    cel += `<button type="button" class="pd ${cls}" data-pdia="${iso}" aria-label="${d} de ${MESES_MC[m]}"><b>${d}</b></button>`;
+    cel += `<button type="button" class="pd ${viz ? 'viz' : ''} ${cls}" data-pdia="${iso}" aria-label="${d} de ${MESES_MC[dia.getMonth()]}"><b>${d}</b></button>`;
   }
   const dica = !p.de ? 'Escolha a data inicial' : !p.ate ? `De <b>${dataCurta(p.de)}</b> até…` : `<b>${dataCurta(p.de)}</b> – <b>${dataCurta(p.ate)}</b>`;
   return cab(1, `${MESES_MC[m][0].toUpperCase() + MESES_MC[m].slice(1)} de ${y}`, 'meses')

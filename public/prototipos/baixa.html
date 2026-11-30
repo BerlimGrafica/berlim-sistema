@@ -401,6 +401,9 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 }
 @keyframes folhaEntra { from { transform: translateY(100%); } }
 @keyframes folhaSai { to { transform: translateY(100%); } }
+/* calendário: a semana inteira — os dias do mês vizinho completam a primeira e
+   a última linha, apagados, e também se escolhem */
+.viz:not(.hoje):not(.esc):not(.ini):not(.fim):not(.meio) b { color: var(--tinta-fraca); font-weight: 400; }
 </style>
 </head>
 <body>
@@ -787,11 +790,14 @@ function calHTML(c) {
   // Com o início escolhido e o fim ainda não, a faixa acompanha o mouse (prévia).
   const fim = p.ate || (p.de && c.hover && c.hover > p.de ? c.hover : '');
   let cel = '';
-  for (let i = new Date(y, m, 1).getDay(); i > 0; i--) cel += '<span></span>';
-  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
-    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  // A semana inteira: os dias do mês de antes e do seguinte completam a
+  // primeira e a última linha, apagados, e também se escolhem.
+  const ult = new Date(y, m + 1, 0).getDate(), ultSem = ult + 6 - new Date(y, m, ult).getDay();
+  for (let k = 1 - new Date(y, m, 1).getDay(); k <= ultSem; k++) {
+    const dia = new Date(y, m, k), d = dia.getDate(), viz = dia.getMonth() !== m;
+    const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const cls = [iso === HOJE && 'hoje', iso === p.de && 'ini', iso === p.de && fim && fim !== p.de && 'com-fim', fim && iso === fim && 'fim', p.de && fim && iso > p.de && iso < fim && 'meio'].filter(Boolean).join(' ');
-    cel += `<button class="d ${cls}" data-dia="${iso}" aria-label="${d} de ${MESES[m]}"><b>${d}</b></button>`;
+    cel += `<button class="d ${viz ? 'viz' : ''} ${cls}" data-dia="${iso}" aria-label="${d} de ${MESES[dia.getMonth()]}"><b>${d}</b></button>`;
   }
   const dica = !p.de ? 'Escolha a data inicial' : !p.ate ? `De <b>${dataCurta(p.de)}</b> até…` : `<b>${dataCurta(p.de)}</b> – <b>${dataCurta(p.ate)}</b>`;
   return cab(1, `${MESES[m][0].toUpperCase() + MESES[m].slice(1)} de ${y}`, 'meses')
