@@ -6,11 +6,12 @@ import * as adesivo from '@/lib/calculadoras/adesivo';
 import * as casamento from '@/lib/calculadoras/casamento';
 import * as bloquinhos from '@/lib/calculadoras/bloquinhos';
 import * as hotmelt from '@/lib/calculadoras/hotmelt';
+import * as placas from '@/lib/calculadoras/placas';
 import LogoCarregando from '@/components/ui/LogoCarregando';
 import { prepararNoSistema } from '@/lib/prototipos/noSistema';
 
-// Protótipo da nova tela de Calculadoras: as cinco (banner, adesivo, casamento,
-// bloquinho e livro hot melt) numa tela só, com o desenho do DESIGN.md.
+// Protótipo da nova tela de Calculadoras: as seis (banner, adesivo, casamento,
+// bloquinho, livro hot melt e placa PS) numa tela só, com o desenho do DESIGN.md.
 //
 // Como nas outras telas novas, public/prototipos/calculadoras.html é só a
 // casca. A diferença é que aqui não há dado de banco para mostrar, e sim CONTA:
@@ -20,10 +21,11 @@ import { prepararNoSistema } from '@/lib/prototipos/noSistema';
 // chamar as funções daqui direto.
 //
 // Do banco entram só os preços dos adesivos (produtos 15 a 21, como na tela de
-// hoje), no lugar do marcador /*CALCULADORAS*/. Nada aqui grava: os ajustes de
+// hoje) e o m² das placas PS (achadas pelo nome no catálogo), no lugar do
+// marcador /*CALCULADORAS*/. Nada aqui grava: os ajustes de
 // custo do bloquinho e do hot melt ficam no navegador, com as mesmas chaves da
 // tela de hoje — o que alguém já ajustou lá vale aqui também.
-const CONTAS = { banner, adesivo, casamento, bloquinhos, hotmelt };
+const CONTAS = { banner, adesivo, casamento, bloquinhos, hotmelt, placas };
 
 export default function Page() {
     const { produtos } = useCadastros();
@@ -39,7 +41,7 @@ export default function Page() {
         return <div className="min-h-[60vh] grid place-items-center"><LogoCarregando mostrarTexto texto="Carregando protótipo" /></div>;
     }
 
-    const dados = { precosAdesivo: adesivo.precosDoCatalogo(produtos) };
+    const dados = { precosAdesivo: adesivo.precosDoCatalogo(produtos), precosPlaca: placas.precosDoCatalogo(produtos) };
     // "<" escapado para um nome de produto nunca fechar o <script> do protótipo.
     const json = JSON.stringify(dados).replace(/</g, '\\u003c');
     const html = prepararNoSistema(modelo.replace('/*CALCULADORAS*/', `const DADOS = ${json};`));

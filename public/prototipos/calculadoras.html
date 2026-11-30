@@ -408,6 +408,13 @@ html:has(.gaveta:not(.sai)) { overflow: hidden; scrollbar-gutter: stable; }
 html[data-troca-tema]::view-transition-old(root), html[data-troca-tema]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-troca-tema].dark::view-transition-new(root), html[data-troca-tema]:not(.dark)::view-transition-old(root) { z-index: 1; }
 html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] *::after { transition: none !important; }
+/* placa PS: uma linha por medida */
+.pl-medidas { display: flex; flex-direction: column; gap: 10px; }
+.pl-linha { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 30px; gap: 14px; align-items: end; }
+.pl-n { align-self: end; padding-bottom: 7px; font-size: 12px; font-weight: 700; color: var(--tinta-fraca); text-align: center; }
+.pl-tira { align-self: end; }
+.pl-mais { align-self: flex-start; margin-left: 22px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -426,6 +433,8 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 // regra de preço tem um lugar só. Aberto fora do sistema, não há o que calcular.
 let C = null;
 const PRECOS_ADESIVO = typeof DADOS !== 'undefined' ? DADOS.precosAdesivo : null;
+// O preço do m² de cada espessura de placa PS, do catálogo.
+const PRECOS_PLACA = typeof DADOS !== 'undefined' ? DADOS.precosPlaca : null;
 
 /* ===== utilidades ===== */
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -456,6 +465,7 @@ const ABAS = [
   { id: 'casamento', rotulo: 'Casamento', icone: 'heart' },
   { id: 'bloquinho', rotulo: 'Bloquinho', icone: 'notebook-pen' },
   { id: 'hotmelt', rotulo: 'Livro hot melt', icone: 'book-open' },
+  { id: 'placa', rotulo: 'Placa PS', icone: 'square' },
 ];
 const est = {
   aba: ABAS.some(a => a.id === ler('calc-nova-aba')) ? ler('calc-nova-aba') : 'banner',
@@ -486,6 +496,7 @@ window.iniciarCalculadoras = c => {
     casamento: { ...C.casamento.CONFIG_PADRAO },
     bloquinho: { ...C.bloquinhos.CONFIG_PADRAO },
     hotmelt: { ...C.hotmelt.CONFIG_PADRAO },
+    placa: { ...C.placas.CONFIG_PADRAO, medidas: [C.placas.novaMedida()] },
   };
   render();
 };
@@ -1062,6 +1073,77 @@ function telaCasamento() {
   return { form, res, texto: ok ? r.textoWhatsapp : '', total: r.valorFinal, ok, sub: ok ? `${qtdManuais} manuais` : '' };
 }
 
+/* ===== placa PS ===== */
+// Várias medidas, cada uma com a quantidade: uma linha por medida, com "Outra
+// medida" embaixo. O preço é do pedido inteiro (lib/calculadoras/placas.js).
+function medidasPlacaHTML(medidas) {
+  const linha = (m, i) => {
+    const cel = (c, rot, suf, ph, modo) => `<label class="campo"><span class="rot${i ? ' so-leitor' : ''}">${rot}</span><span class="in"><input class="linha-in" data-pm="${i}:${c}" value="${esc(m[c])}" placeholder="${ph}" inputmode="${modo}" autocomplete="off" aria-label="${rot} da medida ${i + 1}"><i class="suf">${suf}</i></span></label>`;
+    return `<div class="pl-linha"><span class="pl-n num">${i + 1}</span>${cel('largura', 'Largura', 'cm', '50', 'decimal')}${cel('altura', 'Altura', 'cm', '30', 'decimal')}${cel('quantidade', 'Quantidade', 'un.', '1', 'numeric')}`
+      + (medidas.length > 1 ? `<button type="button" class="ib pl-tira" data-pm-tira="${i}" aria-label="Tirar a medida ${i + 1}" title="Tirar esta medida">${ico('x', 'ico ico-s')}</button>` : '<span class="pl-tira"></span>') + '</div>';
+  };
+  return `<div class="campo largo pl-medidas">${medidas.map(linha).join('')}<button type="button" class="btn btn-txt btn-p pl-mais" data-pm-mais>${ico('plus', 'ico ico-s')}Outra medida</button></div>`;
+}
+// Campos de dinheiro e de texto livre (o valor da arte, o extra e a descrição dele).
+function campoDinheiro(k, rotulo, dica) {
+  return `<label class="campo"><span class="rot">${rotulo}${dica ? ` <em>${dica}</em>` : ''}</span><span class="in"><i class="pre">R$</i><input class="linha-in" data-k="${k}" value="${esc(ent[est.aba][k])}" placeholder="0,00" inputmode="decimal" autocomplete="off"></span></label>`;
+}
+function campoTexto(k, rotulo, ph) {
+  return `<label class="campo largo"><span class="rot">${rotulo}</span><span class="in"><input class="linha-in" data-k="${k}" value="${esc(ent[est.aba][k])}" placeholder="${esc(ph)}" autocomplete="off" maxlength="80"></span></label>`;
+}
+// O encaixe das placas pequenas no metro: o quadro de 1 × 1 m, as placas
+// encaixadas e o espaço que ocupam, com as duas medidas dele.
+function desenhoEncaixe(enc, pal, caixa) {
+  const k = caixa / 100, X = 14, Y = 26, M = 100 * k;
+  let s = `<rect x="${X}" y="${Y}" width="${M}" height="${M}" fill="${pal.lona}" stroke="${pal.borda}" stroke-dasharray="4 3"/>`;
+  s += enc.pos.map(q => `<rect x="${X + q.x * k + .5}" y="${Y + q.y * k + .5}" width="${Math.max(1, q.w * k - 1)}" height="${Math.max(1, q.h * k - 1)}" fill="${pal.rosa}" fill-opacity=".16" stroke="${pal.rosa}" stroke-width="1"/>`).join('');
+  s += `<rect x="${X}" y="${Y}" width="${enc.w * k}" height="${enc.h * k}" fill="none" stroke="${pal.tinta}" stroke-width="1.4"/>`;
+  s += cotaH(X, X + enc.w * k, Y - 13, `${n1(enc.w)} cm`, pal.cota, true) + cotaV(X + M + 22, Y, Y + enc.h * k, `${n1(enc.h)} cm`, pal.cota);
+  s += `<text x="${X + M / 2}" y="${Y + M + 18}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${pal.suave}">o metro: 100 × 100 cm</text>`;
+  return { corpo: s, largura: X + M + 66, altura: Y + M + 26 };
+}
+function encaixeHTML(r) {
+  const tit = `<div class="cartao-cab"><h2>${ico('layout-grid', 'ico ico-s')}Encaixe no metro</h2></div>`;
+  if (!r.ok) return `<section class="cartao">${tit}<p class="vazio-card">Preencha as medidas para ver as placas encaixadas.</p></section>`;
+  if (!r.encaixe) return `<section class="cartao">${tit}<p class="vazio-card">${r.area >= 1 ? `O pedido tem ${fmtN(r.area)} m²: vai pela área, sem encaixe.` : 'As placas não cabem juntas num metro: vai pela área.'}</p></section>`;
+  const e = r.encaixe;
+  return `<section class="cartao">${tit}<div class="desenho">${svgTela(desenhoEncaixe(e, PAL_TELA, 240))}</div>
+    <p class="prev-nota">${r.quantidade > 1 ? `As ${fmtN(r.quantidade, 0)} placas juntas ocupam` : 'A placa ocupa'} <b>${n1(e.w)} × ${n1(e.h)} cm</b>: o lado maior, <b>${n1(e.lado)} cm</b>, entra na média do preço.</p></section>`;
+}
+function telaPlaca() {
+  const K = C.placas, e = ent.placa, P = PRECOS_PLACA;
+  const r = K.calcularPlacas(e, P);
+  const form = area('a-dados', 'ruler', 'As placas', medidasPlacaHTML(e.medidas)
+      + campoPrazo('prazo', 'Prazo de entrega', opcoesRapidas(prazo => K.calcularPlacas({ ...e, prazo }, P))))
+    + area('a-itens', 'layers', 'Material',
+      campoOp('espessura', 'Espessura', K.ESPESSURAS.map(x => ({ valor: x.valor, rotulo: x.rotulo, extra: P?.[x.valor] ? `${reais(P[x.valor].preco)}/m²` : 'sem preço', titulo: P?.[x.valor]?.nome || 'Não achei no catálogo' })))
+      + campoOp('laminado', 'Laminação', [{ valor: 'false', rotulo: 'Sem laminação' }, { valor: 'true', rotulo: 'Laminada', extra: `+${reais(K.LAMINACAO_M2)}/m²` }]))
+    + area('a-itens', 'palette', 'Artes e extra',
+      campoNum('artes', 'Artes diferentes', { suf: 'un.', inteiro: true, ph: '0' })
+      + campoDinheiro('valorArte', 'Valor de cada arte')
+      + campoDinheiro('extra', 'Extra', 'à parte')
+      + campoTexto('extraDescricao', 'O que é o extra', 'Ex.: fita dupla face, furos'));
+  const extras = encaixeHTML(r);
+  const linhas = !r.ok ? [] : [
+    ['Placa', `${esc(r.espessura.rotulo)} · ${reais(r.catalogo.preco)}/m²`],
+    ...(r.laminado ? [['Laminação', `+${reais(K.LAMINACAO_M2)}/m²`]] : []),
+    ['Área', `${fmtN(r.area)} m²`],
+    ...(r.regra === 'media' ? [['Abaixo de 1 m²', `média de ${reais(r.pelaArea)} e ${reais(r.peloLado)}`]] : []),
+    ...(r.multiplicador > 1 ? [['Prazo', `+${Math.round((r.multiplicador - 1) * 100)}%`]] : []),
+    ['Produção', reais(r.producao)],
+    ...(r.custoArtes ? [['Artes', `${r.artes} × ${reais(r.valorArte)}`]] : []),
+    ...(r.extra ? [[esc((e.extraDescricao || '').trim() || 'Extra'), reais(r.extra)]] : []),
+  ];
+  const res = preco({
+      total: r.total, ok: r.ok,
+      sub: !r.medidas.length ? 'Preencha as medidas' : !r.ok ? 'Sem preço para esta placa' : `${fmtN(r.quantidade, 0)} ${r.quantidade > 1 ? 'placas' : 'placa'} · ${fmtN(r.area)} m²`,
+      erros: r.motivo ? [r.motivo] : [],
+      linhas,
+    })
+    + textoCliente(r.texto, r.ok, r.motivo ? esc(r.motivo) : 'Preencha as medidas para o texto aparecer aqui.');
+  return { form, extras, res, texto: r.ok ? r.texto : '', total: r.total, ok: r.ok, sub: r.ok ? `${fmtN(r.quantidade, 0)} ${r.quantidade > 1 ? 'placas' : 'placa'}` : '' };
+}
+
 /* ===== bloquinho ===== */
 function telaBloquinho() {
   const K = C.bloquinhos, e = ent.bloquinho, aj = ajustes.bloquinho;
@@ -1152,7 +1234,7 @@ function telaHotmelt() {
   return { form, extras, res, texto: r.ok ? K.textoWhatsapp(e, r) : '', total: r.total, ok: r.ok, sub: r.ok ? `${reais(r.porLivro)} por livro` : '' };
 }
 
-const TELAS = { banner: telaBanner, adesivo: telaAdesivo, casamento: telaCasamento, bloquinho: telaBloquinho, hotmelt: telaHotmelt };
+const TELAS = { banner: telaBanner, adesivo: telaAdesivo, casamento: telaCasamento, bloquinho: telaBloquinho, hotmelt: telaHotmelt, placa: telaPlaca };
 
 /* ===== custos e premissas (bloquinho e hot melt) ===== */
 const PREMISSAS_UI = {
@@ -1246,6 +1328,7 @@ function gavetaHTML() {
 function seletorDe(el) {
   const d = el?.dataset; if (!d) return null;
   if (d.k) return `[data-k="${d.k}"]`;
+  if (d.pm) return `[data-pm="${d.pm}"]`;
   if (d.prem) return `[data-prem="${CSS.escape(d.prem)}"]`;
   if (d.op) return `[data-op="${d.op}"][data-v="${CSS.escape(d.v)}"]`;
   for (const a of ['aba', 'qtd', 'folha', 'chave', 'lista', 'grupo']) if (d[a] !== undefined) return `[data-${a}="${CSS.escape(d[a])}"]`;
@@ -1421,6 +1504,9 @@ document.addEventListener('click', e => {
     return render(`[data-modo-banner="${b.modo}"]`);
   }
   if (t.closest('[data-tirar-img]')) { Object.assign(ent.banner, { imgSrc: null, imgNome: '' }); return render(); }
+  // Placa PS: outra medida (o cursor já vai para a largura dela) ou tirar uma.
+  if (t.closest('[data-pm-mais]')) { ent.placa.medidas.push(C.placas.novaMedida()); return render(`[data-pm="${ent.placa.medidas.length - 1}:largura"]`); }
+  const pmt = t.closest('[data-pm-tira]'); if (pmt) { ent.placa.medidas.splice(+pmt.dataset.pmTira, 1); return render(); }
   if (t.closest('[data-copiar-max]')) {
     const bt = t.closest('[data-copiar-max]');
     animarCopia(bt, bt.closest('.cartao')?.querySelector('.faixas'), 'copiadas');
@@ -1441,6 +1527,8 @@ document.addEventListener('click', e => {
 
 document.addEventListener('input', e => {
   const t = e.target;
+  // Placa PS: uma das medidas ("0:largura").
+  if (t.dataset.pm) { const [i, c] = t.dataset.pm.split(':'); const m = ent.placa.medidas[+i]; if (m) { m[c] = t.value; return render(); } }
   if (t.dataset.k) {
     const e2 = ent[est.aba], k = t.dataset.k;
     if (t.dataset.pct) {
