@@ -302,6 +302,7 @@ kbd { font: 600 10.5px/1 Montserrat, sans-serif; color: var(--tinta-suave); bord
 .arquivo .nome img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--borda); }
 .arquivo .nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
 .btn-arquivo input { display: none; }
+.arte-banner { margin-top: 12px; }
 .soltar { border-radius: 10px; transition: outline-color .15s; outline: 2px dashed transparent; outline-offset: 4px; }
 .soltar.arrastando { outline-color: var(--itens); }
 
@@ -711,7 +712,7 @@ function cotaV(x, y1, y2, txt, cor) {
 // corda até o gancho; as hastes em cima e embaixo ou nas laterais), ilhós
 // (argolas nos cantos e a cada 50 cm, no máximo) ou só a lona. A laminada
 // ganha um brilho em diagonal.
-function desenhoBanner({ l, a, acabamento, laminado, bastoes, grosso }, pal, caixa) {
+function desenhoBanner({ l, a, acabamento, laminado, bastoes, grosso, src }, pal, caixa) {
   const k = Math.min(caixa / l, caixa / a), W = l * k, H = a * k;
   const bastao = acabamento === 'bastao_corda', ilhos = acabamento === 'ilhos' || acabamento === 'ilhos_aluminio', lados = bastao && bastoes === 'lados';
   const txtL = `${n1(l)} cm`, txtA = `${n1(a)} cm`;
@@ -720,11 +721,14 @@ function desenhoBanner({ l, a, acabamento, laminado, bastoes, grosso }, pal, cai
   // direita). E para a medida que sai da linha num lado curto.
   const X = lados ? 50 : 14, Y = bastao && !lados ? 48 : 12, xCotaA = X + W + (lados ? 62 : 24);
   const largura = xCotaA + 20 + (cabeNaLinha(H, txtA) ? 0 : 44), altura = Y + H + 34 + (cabeNaLinha(W, txtL) ? 0 : 14);
-  let s = `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${pal.lona}" stroke="${pal.borda}"/>`;
-  if (laminado) s += `<polygon points="${X + W * .55},${Y} ${X + W * .8},${Y} ${X + W * .35},${Y + H} ${X + W * .1},${Y + H}" fill="${pal.brilho}" opacity=".75"/>`;
+  let s = `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${src ? '#ffffff' : pal.lona}" stroke="${pal.borda}"/>`;
+  // A arte do cliente: inteira e sem distorcer, no centro da lona (com outra
+  // proporção, sobra lona branca). O acabamento vem depois, por cima dela.
+  if (src) s += `<image href="${src}" x="${X}" y="${Y}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/><rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="none" stroke="${pal.borda}"/>`;
+  if (laminado) s += `<polygon points="${X + W * .55},${Y} ${X + W * .8},${Y} ${X + W * .35},${Y + H} ${X + W * .1},${Y + H}" fill="${src ? '#ffffff' : pal.brilho}" opacity="${src ? .22 : .75}"/>`;
   // A medida no meio da lona só quando cabe nela; senão, ficam só as cotas.
   const fs = Math.max(9, Math.min(15, W / 9)), rotMeio = `${n1(l)} × ${n1(a)} cm`;
-  if (rotMeio.length * fs * .6 <= W - 10 && fs + 8 <= H) s += `<text x="${X + W / 2}" y="${Y + H / 2 + fs / 3}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${pal.fraca}">${rotMeio}</text>`;
+  if (!src && rotMeio.length * fs * .6 <= W - 10 && fs + 8 <= H) s += `<text x="${X + W / 2}" y="${Y + H / 2 + fs / 3}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${pal.fraca}">${rotMeio}</text>`;
   if (lados) {
     // Bastões nas laterais: as hastes descem pelos lados, passando um pouco das
     // pontas, e a corda fica junto delas, nos dois lados: sai das duas pontas
@@ -868,13 +872,25 @@ function previaBannerHTML(r, e) {
   const tipo = B.TIPOS_LONA.find(t => t.valor === e.tipo) || B.TIPOS_LONA[0], acab = B.ACABAMENTOS.find(x => x.valor === e.acabamento) || B.ACABAMENTOS[0];
   // O bastão de verdade: a posição que vale e se é o grosso.
   const bv = r.bastao;
-  const p = { l, a, acabamento: e.acabamento, laminado: e.tipo === 'laminado', bastoes: bv?.posicao || e.bastoes, grosso: !!bv?.grosso };
+  const p = { l, a, acabamento: e.acabamento, laminado: e.tipo === 'laminado', bastoes: bv?.posicao || e.bastoes, grosso: !!bv?.grosso, src: e.imgSrc || null };
   const rotAcab = bv ? `Bastão${bv.grosso ? ' grosso' : ''} e corda${bv.posicao === 'lados' ? ' nas laterais' : ''}` : acab.rotulo;
   const legenda = `${r.quantidade} ${r.quantidade > 1 ? 'banners' : 'banner'} de ${n1(l)} × ${n1(a)} cm · ${tipo.rotulo} · ${rotAcab}`;
-  est.imagem = imagemParaCliente('Prévia do banner', desenhoBanner(p, PAL_IMG, 400), [], [legenda], `banner-${Math.round(l)}x${Math.round(a)}cm.png`);
-  return `<section class="cartao">${tit(`<button class="btn btn-sec btn-p" data-copiar-img>${ico('image-down', 'ico ico-s')}Copiar imagem</button>`)}
+  // Com a arte: quanto ela ocupa do banner, mantendo a proporção.
+  const il = cm(e.imgL), ia = cm(e.imgA);
+  let notaArte = '';
+  if (e.imgSrc && il > 0 && ia > 0) {
+    const k = Math.min(l / il, a / ia), fl = il * k, fa = ia * k;
+    notaArte = Math.abs(fl - l) < 0.5 && Math.abs(fa - a) < 0.5 ? 'A arte tem a proporção do banner: preenche a lona inteira.'
+      : `A arte tem outra proporção: fica com ${n1(fl)} × ${n1(fa)} cm e sobram ${a - fa >= 0.5 ? `${n1(a - fa)} cm na altura` : `${n1(l - fl)} cm na largura`}.`;
+  }
+  est.imagem = imagemParaCliente('Prévia do banner', desenhoBanner(p, PAL_IMG, 400), [], [legenda, ...(notaArte ? [notaArte] : [])], `banner-${Math.round(l)}x${Math.round(a)}cm.png`);
+  const arte = e.imgSrc
+    ? `<span class="nome"><img src="${e.imgSrc}" alt=""><span>${esc(e.imgNome)}</span></span><button class="btn btn-sec btn-p" data-tirar-img>${ico('x', 'ico ico-s')}Tirar a arte</button>`
+    : `<label class="btn btn-sec btn-p btn-arquivo">${ico('image-up', 'ico ico-s')}Colocar a arte<input type="file" accept="image/*" data-arquivo></label><span class="dica-colar">ou cole (Ctrl+V) ou arraste a imagem aqui</span>`;
+  return `<section class="cartao soltar" data-soltar>${tit(`<button class="btn btn-sec btn-p" data-copiar-img>${ico('image-down', 'ico ico-s')}Copiar imagem</button>`)}
     <div class="desenho">${svgTela(desenhoBanner(p, PAL_TELA, 300))}</div>
-    <p class="prev-nota">${esc(legenda)}</p></section>`;
+    <div class="arquivo arte-banner">${arte}</div>
+    <p class="prev-nota">${esc(legenda)}${notaArte ? `<br>${esc(notaArte)}` : ''}</p></section>`;
 }
 function telaComparativo() {
   const e = ent.banner, pl = cm(e.cmpL), pa = cm(e.cmpA), il = cm(e.imgL), ia = cm(e.imgA);
@@ -1481,7 +1497,8 @@ document.addEventListener('keydown', e => {
 // A imagem do cliente entra pelo botão, colada (Ctrl+V) ou arrastada para a área.
 document.addEventListener('change', e => { if (e.target.matches('[data-arquivo]')) carregarImagem(e.target.files?.[0]); });
 document.addEventListener('paste', e => {
-  if (!C || est.aba !== 'banner' || ent.banner.modo !== 'comparar') return;
+  // No comparativo e na prévia do banner (a arte dentro da lona).
+  if (!C || est.aba !== 'banner') return;
   const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
   if (item) { e.preventDefault(); carregarImagem(item.getAsFile()); }
 });
