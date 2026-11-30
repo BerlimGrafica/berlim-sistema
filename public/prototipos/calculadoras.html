@@ -460,15 +460,15 @@ function zap(texto) {
 
 /* ===== estado ===== */
 const ABAS = [
-  { id: 'banner', rotulo: 'Banner', icone: 'image' },
   { id: 'adesivo', rotulo: 'Adesivo', icone: 'sticker' },
+  { id: 'banner', rotulo: 'Banner', icone: 'image' },
+  { id: 'placa', rotulo: 'Placa PS', icone: 'square' },
   { id: 'casamento', rotulo: 'Casamento', icone: 'heart' },
   { id: 'bloquinho', rotulo: 'Bloquinho', icone: 'notebook-pen' },
   { id: 'hotmelt', rotulo: 'Livro hot melt', icone: 'book-open' },
-  { id: 'placa', rotulo: 'Placa PS', icone: 'square' },
 ];
 const est = {
-  aba: ABAS.some(a => a.id === ler('calc-nova-aba')) ? ler('calc-nova-aba') : 'banner',
+  aba: ABAS.some(a => a.id === ler('calc-nova-aba')) ? ler('calc-nova-aba') : ABAS[0].id,
   entrar: null,          // lado de onde a calculadora entra ao trocar de aba
   gaveta: false,         // custos e premissas aberta
   grupo: null,           // grupo aberto dentro da gaveta
