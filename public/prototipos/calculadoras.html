@@ -912,6 +912,8 @@ function telaComparativo() {
 
 /* ===== adesivo ===== */
 const ROT_FOLHA = { sra3: 'Folha SRA3', meio: 'Meio metro', metro: 'Um metro', metros: 'Mais de um metro · pelo m²', area: 'Pela área' };
+// Acima de um metro, como o preço saiu (lib/calculadoras/adesivo.js, precoAcimaDoMetro).
+const ROT_METROS = { proporcional: 'Mais de um metro · proporcional', m2: 'Mais de um metro · pelo m²', piso: 'Mais de um metro · mínimo de 1 m²' };
 function telaAdesivo() {
   const A = C.adesivo, e = ent.adesivo, P = PRECOS_ADESIVO;
   const r = A.calcularAdesivo(e, P), max = A.quantidadesMaximas(e, P);
@@ -932,7 +934,7 @@ function telaAdesivo() {
       total: r.total, ok: r.ok,
       sub: !r.temMedidas ? 'Preencha largura e altura' : !r.ok ? 'Falta a quantidade' : `${reais(r.unitario)} por adesivo`,
       erros: r.abaixoDoMinimo ? [`O tamanho mínimo para adesivo é ${C.adesivo.MINIMO_CM} × ${C.adesivo.MINIMO_CM} cm.`] : [],
-      linhas: r.ok ? [['Folha do preço', ROT_FOLHA[r.folha]], ['Material', `${fmtN(r.metros)} m²`], ...(r.multiplicador > 1 ? [['Prazo', `+${Math.round((r.multiplicador - 1) * 100)}%`]] : [])] : [],
+      linhas: r.ok ? [['Folha do preço', r.folha === 'metros' ? ROT_METROS[r.regraMetros] || ROT_FOLHA.metros : ROT_FOLHA[r.folha]], ['Material', `${fmtN(r.metros)} m²`], ...(r.multiplicador > 1 ? [['Prazo', `+${Math.round((r.multiplicador - 1) * 100)}%`]] : [])] : [],
     })
     + textoCliente(r.texto, r.ok, r.temMedidas ? 'Falta a quantidade para o texto aparecer aqui.' : 'Preencha as medidas e a quantidade para o texto aparecer aqui.');
   return { form, extras, res, texto: r.ok ? r.texto : '', total: r.total, ok: r.ok, sub: r.ok ? `${fmtN(r.quantidade, 0)} adesivos` : '' };

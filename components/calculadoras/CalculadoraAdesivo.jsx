@@ -6,7 +6,7 @@ import { CustomSelect } from '@/components/ui/Dropdown';
 import { centavosParaReais } from '@/lib/utils/formatters';
 import { useUi } from '@/context/UiContext';
 import { MontagemNaFolha } from '@/components/calculadoras/MontagemNaFolha';
-import { cabem, areaM2 } from '@/lib/calculadoras/adesivo';
+import { cabem, areaM2, precoAcimaDoMetro } from '@/lib/calculadoras/adesivo';
 
 export function CalculadoraAdesivo({ produtos }) {
     const { avisar } = useUi();
@@ -174,12 +174,10 @@ export function CalculadoraAdesivo({ produtos }) {
         } else if (qMetro > 0 && qty <= qMetro) {
             total = basePrice;
         } else {
-            // Acima de um metro cobra-se a área que os adesivos usam (m², com a
-            // sangria), e não as folhas de metro inteiras. Quem passou de uma
-            // folha de metro paga ao menos um metro: sem isso, 331 adesivos
-            // sairiam mais baratos que 330. A mesma conta da tela nova.
-            const m2 = areaM2(lRaw, aRaw, qty);
-            total = (qMetro > 0 ? Math.max(1, m2) : m2) * basePrice;
+            // Acima de um metro: proporcional ao metro até 1 m² de adesivos; acima
+            // disso, o m² que eles usam, sem cair abaixo do valor de 1 m². A mesma
+            // conta da tela nova (lib/calculadoras/adesivo.js).
+            total = precoAcimaDoMetro(lRaw, aRaw, qty, qMetro, basePrice).total;
         }
 
         return (total * multiplicadorPrazo).toFixed(2);
