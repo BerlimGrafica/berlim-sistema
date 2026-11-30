@@ -666,6 +666,11 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 /* calendário: a semana inteira — os dias do mês vizinho completam a primeira e
    a última linha, apagados, e também se escolhem */
 .viz:not(.hoje):not(.esc):not(.ini):not(.fim):not(.meio) b { color: var(--tinta-fraca); font-weight: 400; }
+/* busca: o X que limpa aparece no lugar do "/" quando há texto */
+.busca .limpar { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; color: var(--tinta-suave); }
+.busca .limpar:hover { background: var(--realce); color: var(--tinta); }
+.busca .limpar .ico { position: static; transform: none; color: inherit; }
+.busca input:placeholder-shown ~ .limpar, .busca input:not(:placeholder-shown) ~ kbd { display: none; }
 </style>
 </head>
 <body>
@@ -1001,7 +1006,7 @@ const dinheiro = c => `<small>R$</small>${curto(c)}`;
 // Uma lista agrupada: rótulo do grupo e as linhas dele.
 const listaEmGrupos = (gs, linha) => `<ul class="lista">${gs.map(g => `<li class="grupo-rot ${g.tom || ''}" id="${g.id}">${ico(g.icone)}${g.rot}<span class="tot num">${g.tot || ''}</span></li>${g.itens.map(linha).join('')}${g.mais || ''}`).join('')}</ul>`;
 const area = (cls, icone, titulo, corpo, meta = '', id = '') => `<section class="area ${cls}" ${id ? `id="${id}"` : ''}><div class="area-cab"><span class="area-ico">${ico(icone)}</span><h2>${titulo}</h2>${meta ? `<span class="area-meta num">${meta}</span>` : ''}</div>${corpo}</section>`;
-const buscaCampo = (ph) => `<label class="busca">${ico('search')}<input id="busca" value="${esc(est.busca)}" placeholder="${esc(ph)}" autocomplete="off"><kbd>/</kbd></label>`;
+const buscaCampo = (ph) => `<label class="busca">${ico('search')}<input id="busca" value="${esc(est.busca)}" placeholder="${esc(ph)}" autocomplete="off"><button type="button" class="limpar" data-limpa-busca="busca" aria-label="Limpar busca" title="Limpar busca">${ico('x', 'ico ico-s')}</button><kbd>/</kbd></label>`;
 const chipsDe = (attr, atual, opcoes) => `<div class="chips" role="group">${opcoes.map(([k, rot, ic]) => `<button class="chip" data-${attr}="${esc(k)}" aria-pressed="${atual === k}">${ic ? ico(ic) : ''}${esc(rot)}</button>`).join('')}</div>`;
 // Data em bloco: dia e, embaixo, o dia da semana (perto) ou o mês (longe).
 function blocoData(iso, tom = '', titulo = '') {
@@ -1062,7 +1067,7 @@ function renderPagar(foco) {
         <button class="btn btn-pri" data-nova>${ico('plus')}Nova conta<kbd>N</kbd></button>
       </div></div>
     <div class="busca-linha">
-      <label class="busca">${ico('search')}<input id="busca" value="${esc(est.busca)}" placeholder="Buscar conta, fornecedor ou categoria" autocomplete="off"><kbd>/</kbd></label>
+      <label class="busca">${ico('search')}<input id="busca" value="${esc(est.busca)}" placeholder="Buscar conta, fornecedor ou categoria" autocomplete="off"><button type="button" class="limpar" data-limpa-busca="busca" aria-label="Limpar busca" title="Limpar busca">${ico('x', 'ico ico-s')}</button><kbd>/</kbd></label>
       ${botaoPeriodo(est.periodo, 'Filtrar pelo vencimento')}
       <div class="chips" role="group" aria-label="Categoria">${[['', 'Todas']].concat(Object.entries(CATEG).map(([k, v]) => [k, v.label])).map(([k, rot]) => `<button class="chip" data-cat="${esc(k)}" aria-pressed="${est.categoria === k}">${k ? catDot(k) : ''}${esc(rot)}</button>`).join('')}</div>
     </div>
@@ -1717,7 +1722,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); return salvarModalNota(); }
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return fecharModalNota(); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'busca') { est.busca = e.target.value; render('#busca'); } });
+document.addEventListener('input', e => { if (e.target.id === 'busca') { est.busca = e.target.value; MODULOS[est.aba]?.aoBuscar?.(); render('#busca'); } });
 document.addEventListener('keydown', e => {
   if (mc || mn) return;   // com um modal aberto, o teclado é dele
   if (popAberto && e.key === 'Escape') { e.preventDefault(); const a = popAberto.ancora; fecharPop(); return a?.focus(); }
@@ -2423,11 +2428,18 @@ const notaPeriodo = (txt, alerta, acao) => `<div class="per-nota ${alerta ? 'ale
 // da memória (são poucas, e os alertas já as usam); as concluídas, do banco,
 // pelo período escolhido (dia em que a nota foi pedida).
 (() => {
-  const N = { pend: DADOS.notas || [], conc: null, total: 0, periodo: periodoDe('mes'), carregando: false, erro: null, pedido: 0, ver: 'pendentes', tipo: '', conf: null, gerar: null };
-  const todas = () => [...N.pend, ...(N.conc || [])];
+  // achadas: o que a busca nas Concluídas trouxe do banco, de qualquer data
+  // (null = ainda não procurou ou sem busca); q: o termo dessa busca.
+  const N = { pend: DADOS.notas || [], conc: null, total: 0, periodo: periodoDe('mes'), carregando: false, erro: null, pedido: 0, ver: 'pendentes', tipo: '', conf: null, gerar: null,
+    achadas: null, q: '', pedidoBusca: 0, tBusca: null, erroBusca: null };
+  const todas = () => [...N.pend, ...(N.conc || []), ...(N.achadas || [])];
+  // Buscando nas Concluídas: o período sai de cena e a busca vale para todas as
+  // datas (um cliente antigo não está no mês que a lista mostra).
+  const procurandoTudo = () => N.ver === 'concluidas' && est.busca.trim().length >= 2;
   const nome = n => n.cliente || n.razao || 'Sem identificação';
   const tipos = () => [...new Set(todas().map(n => n.tipo).filter(Boolean))];
   function filtradas() {
+    if (procurandoTudo()) return (N.achadas || []).filter(n => !N.tipo || n.tipo === N.tipo);
     const q = semAcento(est.busca.trim()), qd = est.busca.replace(/\D/g, '');
     return (N.ver === 'pendentes' ? N.pend : (N.conc || [])).filter(n => (N.ver === 'pendentes' ? !n.concluida : n.concluida) && (!N.tipo || n.tipo === N.tipo)
       && (!q || casa(n.cliente, q) || casa(n.razao, q) || (qd && String(n.cnpj || '').replace(/\D/g, '').includes(qd)) || casa(n.servico, q)));
@@ -2532,26 +2544,47 @@ const notaPeriodo = (txt, alerta, acao) => `<div class="per-nota ${alerta ? 'ale
         if (est.aba === 'notas') { render(); renderGaveta(); }
         return abrirModalNota(N.pend.find(x => x.id === msg.nota.id));
       }
+      // A busca de todas as datas: só vale a resposta da última procura.
+      if (msg.tipo === 'notas-achadas') {
+        if (msg.pedido !== N.pedidoBusca) return;
+        N.achadas = msg.erro ? [] : (msg.lista || []); N.erroBusca = msg.erro || null;
+        if (est.aba === 'notas') { render(document.activeElement?.id === 'busca' ? '#busca' : undefined); renderGaveta(); }
+        return;
+      }
       if (msg.pedido !== N.pedido || !['notas', 'notas-erro'].includes(msg.tipo)) return;
       N.carregando = false;
       if (msg.tipo === 'notas') { N.conc = msg.lista || []; N.total = msg.total ?? N.conc.length; } else N.erro = msg.erro;
       if (est.aba === 'notas') { render(); renderGaveta(); }
     },
+    // Cada letra digitada na busca: nas Concluídas, procura no banco (um pouco
+    // depois de parar de digitar, para não pedir a cada tecla).
+    aoBuscar() {
+      clearTimeout(N.tBusca);
+      if (!procurandoTudo()) return;
+      const t = est.busca.trim();
+      if (t === N.q && N.achadas) return;
+      N.achadas = null; N.erroBusca = null;
+      N.tBusca = setTimeout(() => { N.q = t; N.pedidoBusca = pedirAoBanco('procurar-notas', { q: t }); }, 350);
+    },
     render() {
       const l = filtradas(), pend = N.pend.filter(n => !n.concluida), conc = N.conc;
+      const tudo = procurandoTudo();
       const maisAntiga = pend.filter(n => n.criado).sort((a, b) => a.criado.localeCompare(b.criado))[0];
       const dias = maisAntiga ? diasEntre(maisAntiga.criado, HOJE) : 0;
       const nasConcluidas = N.ver === 'concluidas';
-      const lendo = nasConcluidas && !conc;
-      const corpo = lendo ? (N.erro ? '' : `<div class="vazio">${ico('loader')}Lendo do banco…</div>`)
+      const lendo = tudo ? !N.achadas : nasConcluidas && !conc;
+      const corpo = lendo ? (N.erro && !tudo ? '' : `<div class="vazio">${ico('loader')}${tudo ? 'Procurando em todas as notas…' : 'Lendo do banco…'}</div>`)
+        : tudo && !l.length ? `<div class="vazio">${ico('search')}${N.erroBusca ? esc(N.erroBusca) : 'Nenhuma nota concluída com esse nome ou CNPJ, em nenhuma data.'}</div>`
+        : !nasConcluidas && !l.length && est.busca.trim().length >= 2 ? `<div class="vazio">${ico('search')}<span>Nenhuma pendente com esse filtro. <button class="mc-link" data-nver="concluidas">Procurar nas concluídas</button></span></div>`
         : l.length ? listaEmGrupos(grupos(l), linha)
         : `<div class="vazio">${ico(!nasConcluidas && !est.busca && !N.tipo ? 'check-circle-2' : 'search')}${!nasConcluidas && !est.busca && !N.tipo ? 'Nenhuma nota esperando.' : nasConcluidas && !est.busca && !N.tipo ? `Nenhuma nota concluída em ${rotuloPeriodo(N.periodo).toLowerCase()}.` : 'Nenhuma nota com esse filtro.'}</div>`;
       const rotPer = rotuloPeriodo(N.periodo);
       tela.innerHTML = cabTela('Notas fiscais', [!pend.length ? '<span>Nenhuma nota esperando.</span>' : seloDe(dias > 7 ? 'atraso' : 'hoje', 'file-text', plural(pend.length, 'pendente', 'pendentes'))],
           `<button class="btn btn-sec" data-link-nota title="Copiar o link do formulário">${ico('link')}Copiar link</button><button class="btn btn-pri" data-form-nota>${ico('external-link')}Formulário</button>`)
-        + `<div class="busca-linha">${buscaCampo('Buscar cliente, razão social ou CNPJ')}${chipsDe('nver', N.ver, [['pendentes', `Pendentes · ${pend.length}`, 'clock'], ['concluidas', 'Concluídas', 'check-circle-2']])}${nasConcluidas ? botaoPeriodo(N.periodo, 'Filtrar pelo dia em que a nota foi pedida') : ''}${chipsDe('ntipo', N.tipo, [['', 'Todos os tipos'], ...tipos().map(t => [t, t])])}</div>`
-        + (nasConcluidas && conc && N.total > conc.length ? notaPeriodo(`Mostrando as ${conc.length} mais recentes de ${N.total}. Escolha um período menor.`) : '')
-        + (nasConcluidas && N.erro ? faixaErro(N.erro, 'notas') : '')
+        + `<div class="busca-linha">${buscaCampo('Buscar cliente, razão social ou CNPJ')}${chipsDe('nver', N.ver, [['pendentes', `Pendentes · ${pend.length}`, 'clock'], ['concluidas', 'Concluídas', 'check-circle-2']])}${nasConcluidas && !tudo ? botaoPeriodo(N.periodo, 'Filtrar pelo dia em que a nota foi pedida') : ''}${chipsDe('ntipo', N.tipo, [['', 'Todos os tipos'], ...tipos().map(t => [t, t])])}</div>`
+        + (tudo ? notaPeriodo(N.achadas && N.achadas.length >= 100 ? 'Mostrando as 100 mais recentes em todas as datas. Digite mais do nome para achar a que procura.' : 'Buscando em todas as notas concluídas, de qualquer data.')
+          : nasConcluidas && conc && N.total > conc.length ? notaPeriodo(`Mostrando as ${conc.length} mais recentes de ${N.total}. Escolha um período menor.`) : '')
+        + (nasConcluidas && !tudo && N.erro ? faixaErro(N.erro, 'notas') : '')
         + numeros([
           celula({ alvo: 'bloco-notas', area: pend.length ? 'obs' : 'dados', icone: 'file-text', rot: 'Pendentes', val: pend.length, ctx: pend.length ? reais(somaPor(pend, n => n.valor)) : 'nenhuma' }),
           celula({ alvo: maisAntiga && dias > 7 ? 'n-antigas' : 'bloco-notas', area: dias > 7 ? 'perigo' : 'dados', icone: 'hourglass', rot: 'Esperando há mais tempo', val: maisAntiga ? `${dias}<small style="margin-left:4px">${dias === 1 ? 'dia' : 'dias'}</small>` : '—', alerta: dias > 7, ctx: maisAntiga ? esc(nome(maisAntiga)) : 'nenhuma' }),
@@ -2565,7 +2598,7 @@ const notaPeriodo = (txt, alerta, acao) => `<div class="per-nota ${alerta ? 'ale
       const nc = t.closest('[data-nota-concluir]'); if (nc) { const n = todas().find(x => x.id === +nc.dataset.notaConcluir); return n && MODULOS.notas.acao('concluir', n); }
       const ng = t.closest('[data-nota-gerar]'); if (ng) { const n = todas().find(x => x.id === +ng.dataset.notaGerar); return n && MODULOS.notas.acao('gerar', n); }
       const n = t.closest('[data-nota]'); if (n) return abrirGaveta(+n.dataset.nota);
-      const v = t.closest('[data-nver]'); if (v) { N.ver = v.dataset.nver; return render(); }
+      const v = t.closest('[data-nver]'); if (v) { N.ver = v.dataset.nver; MODULOS.notas.aoBuscar(); return render(); }
       const tp = t.closest('[data-ntipo]'); if (tp) { N.tipo = tp.dataset.ntipo; return render(); }
       // "Formulário" abre o formulário novo (protótipo); "Copiar link" segue
       // copiando o de hoje, que é o que vai para os clientes.
@@ -2607,6 +2640,15 @@ const notaPeriodo = (txt, alerta, acao) => `<div class="per-nota ${alerta ? 'ale
 render();
 if (est.aba !== 'pagar') MODULOS[est.aba].carregar?.();
 if (NO_SIS) window.parent.postMessage({ tipo: 'pronto' }, '/');
+
+// O X da busca: limpa o campo e avisa como se a pessoa tivesse apagado.
+document.addEventListener('click', e => {
+  const x = e.target.closest?.('[data-limpa-busca]'); if (!x) return;
+  e.preventDefault();
+  const campo = document.getElementById(x.dataset.limpaBusca); if (!campo) return;
+  campo.value = ''; campo.dispatchEvent(new Event('input', { bubbles: true }));
+  document.getElementById(x.dataset.limpaBusca)?.focus();
+});
 </script>
 </body>
 </html>

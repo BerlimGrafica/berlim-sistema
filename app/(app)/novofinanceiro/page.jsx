@@ -9,7 +9,7 @@ import { useContaDoPrototipo } from '@/hooks/useContaDoPrototipo';
 import { useAbrirOSDoPrototipo } from '@/hooks/useAbrirOSDoPrototipo';
 import { buscarContasReceber } from '@/lib/financeiro/receber';
 import { buscarBoletos } from '@/lib/financeiro/boletos';
-import { buscarNotasConcluidas } from '@/lib/financeiro/notas';
+import { buscarNotasConcluidas, procurarNotasConcluidas, buscarNotaPorId } from '@/lib/financeiro/notas';
 import { ouvirPedidosMudados } from '@/lib/pedidos/mudancas';
 import { CATEGORIAS_CONTA } from '@/lib/utils/constants';
 import { formatarMoeda, mascararCliente, obterDataAtual } from '@/lib/utils/formatters';
@@ -152,6 +152,12 @@ export default function Page({ somente } = {}) {
                 if (r.erro) return responder({ tipo: 'notas-erro', pedido: msg.pedido, erro: r.erro.message || 'Não deu para carregar as notas.' });
                 responder({ tipo: 'notas', pedido: msg.pedido, total: r.total, lista: r.lista.map(n => notaParaProto(n, isDemo)) });
             }
+            // A busca nas concluídas de todos os tempos (um cliente antigo).
+            if (msg.tipo === 'procurar-notas' && typeof msg.q === 'string') {
+                const r = await procurarNotasConcluidas(msg.q);
+                if (r.erro) return responder({ tipo: 'notas-achadas', pedido: msg.pedido, erro: r.erro.message || 'Não deu para procurar as notas.' });
+                return responder({ tipo: 'notas-achadas', pedido: msg.pedido, lista: r.lista.map(n => notaParaProto(n, isDemo)) });
+            }
             // O clique veio de dentro do iframe: tirar o foco de lá devolve o
             // teclado (Esc, Tab) para a página, onde o modal abre.
             if (msg.tipo === 'editar-nota' && Number.isInteger(msg.id)) {
@@ -165,7 +171,8 @@ export default function Page({ somente } = {}) {
             // (dados da empresa; serviço, valor e tipo em branco), já confirmada no
             // botão do protótipo. A nota nova abre no modal para preencher o resto.
             if (msg.tipo === 'gerar-nota' && Number.isInteger(msg.id) && podeNotas && !isDemo) {
-                const n = notasFiscais.find(x => x.id === msg.id);
+                // A memória tem só as 1.000 notas mais recentes: uma antiga vem do banco.
+                const n = notasFiscais.find(x => x.id === msg.id) || (await buscarNotaPorId(msg.id)).nota;
                 if (!n?.concluido) return;
                 const nova = await reabrirNotaFiscal(n, { jaConfirmado: true });
                 if (!nova) return;
