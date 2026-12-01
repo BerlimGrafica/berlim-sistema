@@ -13,6 +13,7 @@ import { buscarClientes } from '@/lib/clientes/busca';
 import { carregarModeloNovaOS, montarNovaOS } from '@/lib/prototipos/novaos';
 import { prepararNoSistema } from '@/lib/prototipos/noSistema';
 import { buscarLotes } from '@/lib/pedidos/lotes';
+import { responderCliente } from '@/lib/prototipos/clienteNoModal';
 
 // O novo modal de O.S. (public/prototipos/novaos.html) aberto por cima das
 // telas novas, no lugar do modal antigo: com uma O.S. real (`id`) ou vazio,
@@ -25,6 +26,9 @@ import { buscarLotes } from '@/lib/pedidos/lotes';
 //   buscar-clientes    → a mesma busca do modal de hoje (lib/clientes/busca.js)
 //   cadastrar-cliente  → criarCliente (WhatsApp repetido não entra)
 //   cadastrar-produto  → criarProduto
+//   carregar-cliente,
+//   editar-cliente     → o lápis do cliente: lê o cadastro e grava pelo
+//                        gravarCliente (lib/prototipos/clienteNoModal.js)
 //   pagar-lote         → registrarPagamentoLoteOutrasOS: as partes de todas as
 //                        O.S. (esta inclusive) gravam juntas, ou nenhuma
 //   remover-lote       → removerPagamentoLote: tira a parte das outras O.S.
@@ -70,7 +74,7 @@ export default function NovaOSPorCima({ id, aoFechar, aoTrocar }) {
     const { gravarOS, imprimirOS, buscarOutrasOSAbertasDoCliente, registrarPagamentoLoteOutrasOS, removerPagamentoLote, criarCliente, criarProduto, opcoesStatusPermitidas, dadosCarregados } = usePedidos();
     const { produtos, fornecedoresTerceirizacaoNomes } = useCadastros();
     const { usuario, usuariosSistema, darkMode, isDemo, isOperador } = useSessao();
-    const { isClienteProblema } = useClientes();
+    const { isClienteProblema, gravarCliente } = useClientes();
     const { avisar } = useUi();
     const [modelo, setModelo] = useState(null);
     // { pedido, telefone, outras, lotes } — pedido null numa O.S. nova.
@@ -241,6 +245,7 @@ export default function NovaOSPorCima({ id, aoFechar, aoTrocar }) {
         function aoReceber(e) {
             if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
             const d = e.data || {};
+            if (responderCliente(d, { responder, gravarCliente, avisar, comoCliente })) return;
             if (d.tipo === 'fechar-os') aoFechar();
             if (d.tipo === 'salvar-os') salvar(d.n, d.os, !!d.imprimir);
             if (d.tipo === 'buscar-clientes') {
@@ -264,7 +269,7 @@ export default function NovaOSPorCima({ id, aoFechar, aoTrocar }) {
         }
         window.addEventListener('message', aoReceber);
         return () => window.removeEventListener('message', aoReceber);
-    }, [antes, achado, aoFechar, aoTrocar, avisar, gravarOS, imprimirOS, registrarPagamentoLoteOutrasOS, removerPagamentoLote, criarCliente, criarProduto, isDemo]);
+    }, [antes, achado, aoFechar, aoTrocar, avisar, gravarOS, imprimirOS, registrarPagamentoLoteOutrasOS, removerPagamentoLote, criarCliente, criarProduto, gravarCliente, isDemo]);
 
     // Enquanto a O.S. chega, o véu já aparece — da mesma cor do véu do
     // modal, que assume no lugar dele quando o iframe termina de carregar.

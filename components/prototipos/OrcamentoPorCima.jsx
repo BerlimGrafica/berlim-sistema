@@ -13,6 +13,7 @@ import { buscarClientes } from '@/lib/clientes/busca';
 import { carregarModeloNovaOS, montarNovaOS } from '@/lib/prototipos/novaos';
 import { prepararNoSistema } from '@/lib/prototipos/noSistema';
 import { entrarNaPilha, souOTopo, voltarDoHistorico, voltaVeioDoCodigo } from '@/lib/ui/pilhaModais';
+import { responderCliente } from '@/lib/prototipos/clienteNoModal';
 
 // O modal novo de orçamento formalizado, aberto por cima da tela nova de
 // Orçamentos no lugar do modal antigo. É o mesmo HTML do modal novo de O.S.
@@ -24,7 +25,8 @@ import { entrarNaPilha, souOTopo, voltarDoHistorico, voltaVeioDoCodigo } from '@
 //   salvar-orcamento   → gravarOrcamento (AppContext), o miolo do
 //                        salvarOrcamentoFormalizado; "Salvar e imprimir" chama
 //                        o mesmo baixarPDFOrcamento
-//   buscar-clientes, cadastrar-cliente, cadastrar-produto → como na O.S.
+//   buscar-clientes, cadastrar-cliente, cadastrar-produto, carregar-cliente,
+//   editar-cliente     → como na O.S.
 //   fechar-os          → fecha
 // Cada pedido leva um número (`n`) e a resposta volta com ele.
 //
@@ -40,7 +42,7 @@ function OrcamentoPorCima({ orcamento, aoFechar }) {
     const { criarCliente, criarProduto, dadosCarregados } = usePedidos();
     const { produtos, fornecedoresTerceirizacaoNomes } = useCadastros();
     const { usuariosSistema, darkMode, isDemo } = useSessao();
-    const { isClienteProblema } = useClientes();
+    const { isClienteProblema, gravarCliente } = useClientes();
     const { avisar } = useUi();
     const [modelo, setModelo] = useState(null);
     // O orçamento como está no banco: muda quando um novo grava o cabeçalho e
@@ -134,6 +136,7 @@ function OrcamentoPorCima({ orcamento, aoFechar }) {
         function aoReceber(e) {
             if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
             const d = e.data || {};
+            if (responderCliente(d, { responder, gravarCliente, avisar, comoCliente })) return;
             if (d.tipo === 'fechar-os') aoFechar();
             if (d.tipo === 'salvar-orcamento' && d.orc) salvar(d.n, d.orc, !!d.imprimir);
             if (d.tipo === 'buscar-clientes') buscarClientes(d.q).then(lista => responder(d.n, { lista: lista.map(comoCliente) }));
@@ -152,7 +155,7 @@ function OrcamentoPorCima({ orcamento, aoFechar }) {
         }
         window.addEventListener('message', aoReceber);
         return () => window.removeEventListener('message', aoReceber);
-    }, [antes, aoFechar, avisar, gravarOrcamento, baixarPDFOrcamento, criarCliente, criarProduto, isDemo]);
+    }, [antes, aoFechar, avisar, gravarOrcamento, baixarPDFOrcamento, criarCliente, criarProduto, gravarCliente, isDemo]);
 
     // Enquanto o modelo chega, o véu já aparece, da mesma cor do véu do modal.
     return createPortal(

@@ -172,9 +172,15 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 .cliente-busca input::placeholder { color: var(--tinta-suave); font-weight: 600; }
 .cliente-busca input:hover { border-bottom-color: var(--borda); }
 .cliente-busca input:focus { border-bottom-color: var(--brand); }
-.cliente-busca .ico { position: absolute; right: 2px; top: 10px; color: var(--tinta-fraca); pointer-events: none; }
+/* o X que limpa o cliente: dentro do campo, só com texto nele */
+.cli-limpar { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--tinta-fraca); }
+.cli-limpar:hover, .cli-limpar:focus-visible { background: var(--realce); color: var(--tinta); outline: none; }
 .cliente-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--tinta-suave); margin-top: 5px; align-items: center; min-height: 22px; }
 .cliente-meta span { display: inline-flex; gap: 5px; align-items: center; }
+/* as ações do cliente: ícones à direita do nome, como nos cabeçalhos do sistema */
+.cliente-acoes { display: flex; gap: 2px; flex-shrink: 0; margin-top: .5px; }
+.cliente-acoes button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 7px; color: var(--tinta-suave); transition: background .12s, color .12s; }
+.cliente-acoes button:hover, .cliente-acoes button:focus-visible { background: var(--realce); color: var(--tinta); outline: none; }
 /* Carimbo de baixa: o "pago, entregue" da via de papel. Aparece só na O.S. baixada,
    bate uma vez quando surge e fica reto ou quase, ao lado do cliente. */
 .carimbo-baixa { flex-shrink: 0; align-self: center; display: inline-grid; justify-items: center; gap: 1px; padding: 6px 13px; margin-right: 4px; border: 2px solid var(--tinta-suave); outline: 1px solid var(--tinta-suave); outline-offset: 2px; border-radius: 4px; color: var(--tinta-suave); transform: rotate(-2deg); opacity: .92; }
@@ -485,11 +491,12 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
           <div class="cliente-txt">
             <div class="cliente-busca">
               <input id="cli" placeholder="Buscar cliente…" aria-label="Cliente" autocomplete="off">
-              <i data-lucide="search" class="ico"></i>
+              <button type="button" class="cli-limpar" data-limpar-cli aria-label="Limpar o cliente" title="Limpar" hidden><i data-lucide="x" class="ico ico-s"></i></button>
             </div>
             <div class="cliente-meta" id="cli-meta"></div>
             <div id="cli-aviso"></div>
           </div>
+          <div class="cliente-acoes" id="cli-acoes"></div>
           <div id="carimbo-baixa"></div>
         </div>
 
@@ -550,7 +557,7 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
     </div>
 
     <div class="rodape">
-      <span class="dicas"><span><kbd>N</kbd> item</span><span><kbd>P</kbd> pagamento</span><span><kbd>Ctrl</kbd><kbd>S</kbd> salva</span><span><kbd>Esc</kbd> fecha</span></span>
+      <span class="dicas"><span><kbd>C</kbd> cliente</span><span><kbd>N</kbd> item</span><span><kbd>P</kbd> pagamento</span><span><kbd>Ctrl</kbd><kbd>S</kbd> salva</span><span><kbd>Esc</kbd> fecha</span></span>
       <div class="acoes">
         <button class="btn btn-txt btn-fim" id="finalizar" title="Finalizar O.S."><i data-lucide="circle-check" class="ico"></i><span class="txt">Finalizar</span></button>
         <button class="btn btn-sec btn-imp" data-salvar="imprimir" title="Salvar e imprimir"><i data-lucide="printer" class="ico"></i><span class="txt">Salvar e imprimir</span></button>
@@ -717,8 +724,13 @@ function renderCliente() {
   ico.textContent = c ? iniciais(c.nome) : '';
   ico.classList.toggle('vazio', !c);
   if (!c) ico.innerHTML = '<i data-lucide="user" class="ico"></i>';
-  document.getElementById('cli-meta').innerHTML = (c?.tel ? `<span><i data-lucide="phone" class="ico ico-s"></i>${esc(c.tel)}</span>` : '')
-    + `<button class="link" data-novo-cliente><i data-lucide="user-plus" class="ico ico-s"></i>Cadastrar cliente novo</button>`;
+  // O X do campo: só quando há o que limpar.
+  document.querySelector('[data-limpar-cli]').hidden = !inp.value.trim();
+  document.getElementById('cli-meta').innerHTML = c?.tel ? `<span><i data-lucide="phone" class="ico ico-s"></i>${esc(c.tel)}</span>` : '';
+  // As ações do cliente, como as de qualquer bloco do sistema: ícones à direita,
+  // com a dica ao passar o mouse. O lápis só com um cliente do cadastro.
+  document.getElementById('cli-acoes').innerHTML = (c?.id ? `<button type="button" data-editar-cliente aria-label="Editar cliente" title="Editar cliente"><i data-lucide="pencil" class="ico ico-s"></i></button>` : '')
+    + `<button type="button" data-novo-cliente aria-label="Cliente novo (C)" title="Cliente novo · C"><i data-lucide="user-plus" class="ico ico-s"></i></button>`;
   document.getElementById('cli-aviso').innerHTML = c?.problema ? `<div class="aviso-cliente"><i data-lucide="triangle-alert" class="ico" style="margin-top:2px"></i><div><b>Atenção: cliente problemático</b><span>Este cliente possui restrições ou histórico negativo na empresa. Fique atento.</span></div></div>` : '';
 }
 
@@ -1278,16 +1290,53 @@ function abrirSub(titulo, corpo, rotuloOk, aoSalvar) {
   sub.querySelector('input, textarea, button.btn-pri')?.focus();
   return sub;
 }
-function cadastrarCliente(nomeInicial = '') {
-  abrirSub('Cliente novo', `
-    <label class="campo"><span>Nome <b class="req">*</b></span><input class="linha-in" name="nome" value="${esc(nomeInicial)}" placeholder="Nome do contato"></label>
-    <label class="campo"><span>Empresa</span><input class="linha-in" name="empresa" placeholder="Quando compra por uma empresa"></label>
+// Os campos do cliente: os mesmos para cadastrar e para editar.
+function formCliente(v = {}) {
+  return `
+    <label class="campo"><span>Nome <b class="req">*</b></span><input class="linha-in" name="nome" value="${esc(v.nome || '')}" placeholder="Nome do contato"></label>
+    <label class="campo"><span>Empresa</span><input class="linha-in" name="empresa" value="${esc(v.empresa || '')}" placeholder="Quando compra por uma empresa"></label>
     <div class="duas">
-      <label class="campo"><span>WhatsApp</span><input class="linha-in num" name="tel" placeholder="(00) 00000-0000" inputmode="tel"></label>
-      <label class="campo"><span>E-mail</span><input class="linha-in" name="email" type="email" placeholder="nome@empresa.com"></label>
+      <label class="campo"><span>WhatsApp</span><input class="linha-in num" name="tel" value="${esc(v.telefone || '')}" placeholder="(00) 00000-0000" inputmode="tel"></label>
+      <label class="campo"><span>E-mail</span><input class="linha-in" name="email" type="email" value="${esc(v.email || '')}" placeholder="nome@empresa.com"></label>
     </div>
-    <label class="campo"><span>Observações</span><textarea class="linha-in" name="obs" rows="2" placeholder="Como prefere ser atendido, CNPJ, contato do financeiro…"></textarea></label>
-    <button type="button" class="alternar chave-perigo" role="switch" aria-checked="false" data-alterna-sub><span class="chave"></span><span><b>Cliente problema</b><small>Sinaliza este cliente com destaque de atenção nas listagens.</small></span></button>`,
+    <label class="campo"><span>Observações</span><textarea class="linha-in" name="obs" rows="2" placeholder="Como prefere ser atendido, CNPJ, contato do financeiro…">${esc(v.observacoes || '')}</textarea></label>
+    <button type="button" class="alternar chave-perigo" role="switch" aria-checked="${!!v.cliente_problema}" data-alterna-sub><span class="chave"></span><span><b>Cliente problema</b><small>Sinaliza este cliente com destaque de atenção nas listagens.</small></span></button>`;
+}
+// Editar o cliente escolhido: o cadastro vem inteiro do sistema (a busca só
+// traz nome e telefone) e grava pelo mesmo caminho da tela de Clientes. Mudar o
+// nome ou a empresa atualiza também as O.S. e os orçamentos dele.
+async function editarCliente() {
+  const c = os.cliente; if (!c?.id) return;
+  let atual;
+  if (POR_CIMA) {
+    const r = await pedirAoSistema('carregar-cliente', { id: c.id });
+    if (!r.cliente) return toast(r.erro || 'Não foi possível abrir o cadastro do cliente', true);
+    atual = r.cliente;
+  } else {
+    const [nome, empresa = ''] = c.nome.split(' • ');
+    atual = { id: c.id, nome, empresa, telefone: c.tel || '', email: '', observacoes: '', cliente_problema: !!c.problema };
+  }
+  abrirSub('Editar cliente', formCliente(atual), 'Salvar alterações', sub => {
+    const nome = sub.querySelector('[name=nome]'), campo = n => sub.querySelector(`[name=${n}]`).value;
+    if (!nome.value.trim()) { nome.classList.add('erro'); nome.focus(); return false; }
+    const dados = { id: c.id, nome: nome.value.trim(), empresa: campo('empresa').trim(), telefone: campo('tel'), email: campo('email'), observacoes: campo('obs'),
+      cliente_problema: sub.querySelector('[data-alterna-sub]').getAttribute('aria-checked') === 'true' };
+    if (!POR_CIMA) {
+      Object.assign(c, { nome: dados.nome + (dados.empresa ? ` • ${dados.empresa}` : ''), tel: dados.telefone, problema: dados.cliente_problema });
+      render(); toast('Cliente atualizado'); return;
+    }
+    // WhatsApp repetido volta com erro, avisado lá, e a janela fica aberta para corrigir.
+    return pedirAoSistema('editar-cliente', { dados: { ...dados, empresaAntes: atual.empresa, rotuloAntes: atual.rotulo } })
+      .then(r => {
+        if (!r.cliente) return false;
+        os.cliente = r.cliente; document.getElementById('cli').value = r.cliente.nome; render(); toast('Cliente atualizado');
+      });
+  });
+}
+// O nome digitado na busca, se ainda não há cliente escolhido: vai para o cadastro.
+const nomeDigitado = () => os.cliente ? '' : document.getElementById('cli').value.trim();
+function cadastrarCliente(nomeInicial = '') {
+  abrirSub('Cliente novo', formCliente({ nome: nomeInicial }),
     'Salvar cliente', sub => {
       const nome = sub.querySelector('[name=nome]'), campo = n => sub.querySelector(`[name=${n}]`).value;
       if (!nome.value.trim()) { nome.classList.add('erro'); nome.focus(); return false; }
@@ -1479,7 +1528,10 @@ document.addEventListener('click', e => {
     const alt = t.closest('[data-alterna-sub]'); if (alt) alt.setAttribute('aria-checked', alt.getAttribute('aria-checked') !== 'true');
     return;
   }
-  const nc = t.closest('[data-novo-cliente]'); if (nc) { cadastrarCliente(nc.dataset.novoCliente || ''); return; }
+  const nc = t.closest('[data-novo-cliente]'); if (nc) { cadastrarCliente(nc.dataset.novoCliente || nomeDigitado()); return; }
+  if (t.closest('[data-editar-cliente]')) { editarCliente(); return; }
+  // O X do campo do cliente: tira o cliente e o texto, e o cursor fica para buscar outro.
+  if (t.closest('[data-limpar-cli]')) { const i = document.getElementById('cli'); os.cliente = null; i.value = ''; fecharPop(); render(); i.focus(); return; }
   if (t.closest('[data-novo-produto]')) { cadastrarProduto(); return; }
   const pb = t.closest('[data-pop]'); if (pb) { abrirPop(pb, pb.dataset.pop); return; }
   // Um botão que o próprio popover trocou ao ser clicado (o calendário entrando
@@ -1586,6 +1638,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'pf-valor') { e.preventDefault(); document.querySelector('[data-registra]:not(:disabled)')?.click(); return; }
   if (e.key.toLowerCase() === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!document.querySelector('.janela')) salvar(); return; }
   if (PERM.trancado) return;
+  // C abre o cliente novo, como o N abre um item e o P um pagamento.
+  if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, .janela')) { e.preventDefault(); cadastrarCliente(nomeDigitado()); return; }
   if (e.key.toLowerCase() === 'n' && !e.target.closest('input, textarea, .janela') && !edicao.aberta) { e.preventDefault(); edicao = { aberta: true, idx: null }; rasc = novoRascunho(); render('#in-cat'); return; }
   // P abre o pagamento, como o N abre um item novo.
   if (!ORC && e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.target.closest('input, textarea, .janela') && !pf && totalOS() > 0) { e.preventDefault(); abrirPagamento(); render('#pf-valor'); }
@@ -1603,7 +1657,7 @@ if (ORC) {
     <div class="prazo-chips">${PRAZOS_PRODUCAO.map(p => `<button type="button" data-prazo-prod="${p}" aria-pressed="false">${p}</button>`).join('')}</div></div>`;
   document.getElementById('t-fin').textContent = 'Total';
   document.getElementById('obs').placeholder = 'Detalhes adicionais, garantias, condições…';
-  document.querySelector('.rodape > .dicas').innerHTML = '<span><kbd>N</kbd> item</span><span><kbd>Ctrl</kbd><kbd>S</kbd> salva</span><span><kbd>Esc</kbd> fecha</span>';
+  document.querySelector('.rodape > .dicas').innerHTML = '<span><kbd>C</kbd> cliente</span><span><kbd>N</kbd> item</span><span><kbd>Ctrl</kbd><kbd>S</kbd> salva</span><span><kbd>Esc</kbd> fecha</span>';
   document.querySelector('[data-salvar="imprimir"]').title = 'Salvar e imprimir o orçamento';
 }
 if (POR_CIMA) {
