@@ -18,6 +18,8 @@ import { resumoDoPedido } from '@/lib/utils/servico';
 
 export default function BaixaTab() {
     const { usuario, isAdmin, isOperador, isDemo } = useSessao();
+    // O.S. baixada: Atendimento e Produção não abrem, não imprimem nem duplicam.
+    const travada = p => isOperador && p.status === 'Finalizado';
     const { abrirContextMenu, avisar } = useUi();
     const { setAbaOS, abaOS, buscaHistoricoText, setBuscaHistoricoText, dataFiltroInicio, setDataFiltroInicio, dataFiltroFim, setDataFiltroFim, pedidosHistorico, historicoCarregado, totalPedidosHistorico, itensPorPagina, paginaHistorico, setPaginaHistorico, ordenacaoHistoricoOS, setOrdenacaoHistoricoOS, abrirEdicao, imprimirOS, duplicarOS } = usePedidos();
     const { isClienteProblema } = useClientes();
@@ -76,12 +78,16 @@ export default function BaixaTab() {
                                 chave={p => p.id}
                                 faixa={p => obterCorFundoStatus(p.status)}
                                 carregando={!historicoCarregado && pedidosHistorico.length === 0}
-                                classeDaLinha={p => (isOperador && p.status === 'Finalizado') ? 'opacity-30 bg-[#050505] cursor-not-allowed pointer-events-none' : ''}
-                                aoClicar={p => { if (isOperador && p.status === 'Finalizado') return; abrirEdicao(p); }}
+                                // O.S. baixada é trancada para Atendimento e Produção (não abre, não imprime,
+                                // não duplica), mas continua legível: antes a linha ia a 30% sobre um fundo
+                                // quase preto e a aba Baixadas, toda trancada, ficava cinza. A trava agora é
+                                // de cada ação (clique, botão direito, imprimir), não do apagar a linha.
+                                classeDaLinha={p => travada(p) ? 'opacity-50 cursor-not-allowed' : ''}
+                                aoClicar={p => { if (travada(p)) return; abrirEdicao(p); }}
                                 aoContextMenu={(p, e) => abrirContextMenu(e, [
-                                    { label: 'Editar O.S.', icon: 'edit-3', desabilitado: isOperador && p.status === 'Finalizado', onClick: () => abrirEdicao(p) },
-                                    { label: 'Duplicar O.S.', icon: 'layers', onClick: () => duplicarOS(p) },
-                                    { label: 'Imprimir', icon: 'printer', onClick: () => imprimirOS(p) },
+                                    { label: 'Editar O.S.', icon: 'edit-3', desabilitado: travada(p), onClick: () => abrirEdicao(p) },
+                                    { label: 'Duplicar O.S.', icon: 'layers', desabilitado: travada(p), onClick: () => duplicarOS(p) },
+                                    { label: 'Imprimir', icon: 'printer', desabilitado: travada(p), onClick: () => imprimirOS(p) },
                                     { label: 'Copiar linha', icon: 'copy', onClick: () => {
                                         navigator.clipboard.writeText([`#${p.id}`, formatarDataExibicao(p.prazo || p.data_pedido), mascararCliente(p.cliente, isDemo), p.status, `R$ ${formatarValorFinanceiro(centavosParaReais(p.valor_total))}`].join('\t'));
                                         avisar('Linha copiada!', 'sucesso');
@@ -161,7 +167,11 @@ export default function BaixaTab() {
                                         titulo: 'Imprimir',
                                         thClassName: 'px-6 py-4 w-24 text-center',
                                         tdClassName: 'px-6 py-4 text-center',
-                                        celula: p => (
+                                        celula: p => travada(p) ? (
+                                            <Tooltip label="Baixada: só Administrador ou Financeiro imprime">
+                                                <span className="p-2 inline-block text-red-500" aria-label="O.S. baixada, trancada"><Icon name="lock" className="w-4 h-4 inline-block" /></span>
+                                            </Tooltip>
+                                        ) : (
                                             <Tooltip label="Imprimir O.S.">
                                                 <button type="button" onClick={(e) => { e.stopPropagation(); imprimirOS(p); }} aria-label="Imprimir O.S." className="p-2 text-blue-500 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition rounded inline-block">
                                                     <Icon name="printer" className="w-5 h-5 inline-block" />
