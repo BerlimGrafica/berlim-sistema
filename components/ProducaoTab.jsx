@@ -16,6 +16,10 @@ import { ChipNome } from '@/components/ui/ChipNome';
 import { TabelaCartoes } from '@/components/ui/TabelaCartoes';
 import { BarraAcoes } from '@/components/ui/BarraAcoes';
 
+// A aprovação da arte (o botão "Arte Aprovada" de cada linha) está escondida: a
+// equipe não usa mais. O campo continua no banco ("aprovado"); para voltar, true.
+const MOSTRAR_APROVACAO = false;
+
 
 // Anima a linha que trocou de posição na tabela (ex: mudou de status e foi pra
 // outro grupo, ou reordenou por prazo). Técnica FLIP: mede a posição de cada
@@ -342,11 +346,13 @@ export default function ProducaoTab() {
                                         tdClassName: 'px-3 py-3',
                                         celula: p => (
                                             <div className="flex items-center justify-center gap-1">
+                                                {MOSTRAR_APROVACAO && (
                                                 <Tooltip label="Arte Aprovada">
                                                     <button type="button" onClick={() => handleAtualizarCampo(p.id, 'aprovado', !p.aprovado)} aria-label="Arte Aprovada" className={`p-2 rounded transition ${p.aprovado ? 'text-white bg-blue-500 dark:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-700' : 'text-gray-300 dark:text-gray-600 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30'}`}>
                                                         <Icon name="thumbs-up" className="w-4 h-4" />
                                                     </button>
                                                 </Tooltip>
+                                                )}
                                                 <Tooltip label="Pronto para Entrega">
                                                     <button type="button" onClick={() => handleAtualizarCampo(p.id, 'entrega', !p.entrega)} aria-label="Pronto para Entrega" className={`p-2 rounded transition ${p.entrega ? 'text-white bg-orange-500 dark:bg-orange-600 hover:bg-orange-600 dark:hover:bg-orange-700' : 'text-gray-300 dark:text-gray-600 hover:text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900/30'}`}>
                                                         <Icon name="package" className="w-4 h-4" />

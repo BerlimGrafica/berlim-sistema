@@ -532,6 +532,10 @@ function estadoPrazo(p) {
 const atrasada = p => !semAtraso(p) && p.prazo && (dias(p.prazo) < 0 || (dias(p.prazo) === 0 && minutosAte(p) !== null && minutosAte(p) <= 0));
 
 /* ===== filtros ===== */
+// A aprovação da arte (o OK do cliente: o 👍 da linha, o filtro "Aguardando OK" e
+// o botão da gaveta) está escondida: a equipe não usa mais. O campo continua
+// gravado no banco ("aprovado") e o código fica; para voltar, é só pôr true.
+const COM_APROVACAO = false;
 const FILTROS = [
   { id: 'atrasadas', nome: 'Atrasadas', f: p => !semAtraso(p) && p.prazo && dias(p.prazo) < 0, alerta: true },
   { id: 'hoje', nome: 'Hoje', f: p => p.prazo === HOJE },
@@ -539,7 +543,7 @@ const FILTROS = [
   { id: 'minhas', nome: 'Minhas', f: p => D.eu && p.resp.includes(D.eu) },
   { id: 'arte', nome: 'Aguardando OK', f: p => !p.arte },
   { id: 'prontas', nome: 'Prontas p/ entrega', f: p => p.entrega },
-];
+].filter(f => COM_APROVACAO || f.id !== 'arte');
 
 /* ===== estado ===== */
 const est = {
@@ -596,7 +600,7 @@ const quando = d => `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2
 function flags(p, cls = '') {
   const conf = est.conf === p.id;
   return `<div class="fls ${cls} ${conf ? 'armada' : ''}">
-    <button class="fl arte ${p.arte ? 'on' : ''}" data-acao="arte" data-id="${p.id}" title="${p.arte ? `OK para impressão${p.arteEm ? ` · ${quando(p.arteEm)}` : ''}` : 'Aguardando OK do cliente'}" aria-pressed="${p.arte}">${ico('thumbs-up', 'ico')}</button>
+    ${COM_APROVACAO ? `<button class="fl arte ${p.arte ? 'on' : ''}" data-acao="arte" data-id="${p.id}" title="${p.arte ? `OK para impressão${p.arteEm ? ` · ${quando(p.arteEm)}` : ''}` : 'Aguardando OK do cliente'}" aria-pressed="${p.arte}">${ico('thumbs-up', 'ico')}</button>` : ''}
     <button class="fl entrega ${p.entrega ? 'on' : ''}" data-acao="entrega" data-id="${p.id}" title="${p.entrega ? 'Pronta para entrega' : 'Ainda não está pronta'}" aria-pressed="${p.entrega}">${ico('package', 'ico')}</button>
     <span class="sep"></span>
     <button class="fl concluir ${conf ? 'conf' : ''}" data-acao="concluir" data-id="${p.id}" title="Concluir O.S.">${conf ? 'Concluir?' : ico('check-circle-2', 'ico')}</button>
@@ -727,7 +731,7 @@ function detalhe(p, naGaveta) {
       ${p.itens.length ? p.itens.map(([iid, nome, ok, desc]) => `<button class="chk ${ok ? 'ok' : ''}" data-acao="item" data-id="${p.id}" data-item="${iid}"><span class="caixa">${ico('check', 'ico ico-s')}</span><span><span class="nm">${esc(nome)}</span>${desc ? `<span class="ds">${esc(desc)}</span>` : ''}</span></button>`).join('') : `<div class="sem-itens">${esc(p.resumo)}</div>`}
     </section>
     <div class="marcas">
-      <button class="marca arte ${p.arte ? 'on' : ''}" data-acao="arte" data-id="${p.id}" aria-pressed="${p.arte}"><span class="mi">${ico(p.arte ? 'badge-check' : 'clock', 'ico ico-s')}</span><span><b>${p.arte ? 'OK para impressão' : 'Aguardando OK do cliente'}</b><small>${p.arte ? `Cliente aprovou${p.arteEm ? ` · ${quando(p.arteEm)}${D.eu ? ` · por ${esc(D.eu)}` : ''}` : ''}` : 'Clique quando o cliente aprovar a prova'}</small></span></button>
+      ${COM_APROVACAO ? `<button class="marca arte ${p.arte ? 'on' : ''}" data-acao="arte" data-id="${p.id}" aria-pressed="${p.arte}"><span class="mi">${ico(p.arte ? 'badge-check' : 'clock', 'ico ico-s')}</span><span><b>${p.arte ? 'OK para impressão' : 'Aguardando OK do cliente'}</b><small>${p.arte ? `Cliente aprovou${p.arteEm ? ` · ${quando(p.arteEm)}${D.eu ? ` · por ${esc(D.eu)}` : ''}` : ''}` : 'Clique quando o cliente aprovar a prova'}</small></span></button>` : ''}
       <button class="marca entrega ${p.entrega ? 'on' : ''}" data-acao="entrega" data-id="${p.id}" aria-pressed="${p.entrega}"><span class="mi">${ico('package', 'ico ico-s')}</span><span><b>Pronta para entrega</b><small>${p.entrega ? 'Pode sair' : 'Ainda em produção'}</small></span></button>
     </div>
     <section class="area fin"><div class="area-cab"><span class="area-ico">${ico('wallet', 'ico ico-s')}</span><h3>Pagamento</h3><span class="area-meta">${falta <= 0 ? 'Quitado' : ''}</span></div>

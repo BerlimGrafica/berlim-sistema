@@ -599,6 +599,9 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 const ico = (n, c = 'ico') => `<i data-lucide="${n}" class="${c}"></i>`;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const HOJE = DADOS.hoje;
+// A aprovação da arte está escondida (a equipe não usa mais); o campo continua
+// gravado no banco. Para voltar a mostrar no detalhe da O.S., é só pôr true.
+const COM_APROVACAO = false;
 const dataLocal = iso => { const [a, m, d] = iso.slice(0, 10).split('-').map(Number); return new Date(a, m - 1, d); };
 const isoDe = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const somarDias = (iso, n) => { const d = dataLocal(iso); d.setDate(d.getDate() + n); return isoDe(d); };
@@ -1180,7 +1183,7 @@ function detalheOS(p) {
       ${p.venda ? `<dt>${ico('calendar', 'ico ico-s')}Venda</dt><dd><span class="mudo">${dataLonga(p.venda)}</span></dd>` : ''}
       <dt>${ico('users', 'ico ico-s')}Resp.</dt><dd>${p.resp.length ? p.resp.map(n => `${bolinha(n)}${esc(n)}`).join('<span class="mudo">,</span> ') : '<span class="mudo">ninguém</span>'}</dd>
       <dt>${ico('map-pin', 'ico ico-s')}Local</dt><dd>${esc(p.locais.join(', '))}</dd>
-      <dt>${ico('thumbs-up', 'ico ico-s')}Arte</dt><dd>${p.arte ? 'Aprovada' : '<span class="mudo">Aguardando aprovação</span>'}</dd>
+      ${COM_APROVACAO ? `<dt>${ico('thumbs-up', 'ico ico-s')}Arte</dt><dd>${p.arte ? 'Aprovada' : '<span class="mudo">Aguardando aprovação</span>'}</dd>` : ''}
       <dt>${ico('package', 'ico ico-s')}Entrega</dt><dd>${p.entrega ? 'Vai por entrega' : '<span class="mudo">Retira no balcão</span>'}</dd>
     </dl>
     <section class="dsec a-itens"><div class="dsec-cab"><span class="area-ico">${ico('shopping-bag', 'ico ico-s')}</span><h3>Itens</h3><span class="area-meta">${p.itens.length ? `${feitos} de ${p.itens.length} feitos` : ''}</span></div>
