@@ -408,7 +408,7 @@ html:has(.gaveta:not(.sai)) { overflow: hidden; scrollbar-gutter: stable; }
 html[data-troca-tema]::view-transition-old(root), html[data-troca-tema]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-troca-tema].dark::view-transition-new(root), html[data-troca-tema]:not(.dark)::view-transition-old(root) { z-index: 1; }
 html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] *::after { transition: none !important; }
-/* placa PS: uma linha por medida */
+/* placa PS e adesivo: uma linha por medida */
 .pl-medidas { display: flex; flex-direction: column; gap: 10px; }
 .pl-linha { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 30px; gap: 14px; align-items: end; }
 .pl-n { align-self: end; padding-bottom: 7px; font-size: 12px; font-weight: 700; color: var(--tinta-fraca); text-align: center; }
@@ -492,7 +492,7 @@ window.iniciarCalculadoras = c => {
   ent = {
     // modo: 'calculo' ou 'comparar'; cmp* é a medida pedida e img* a da imagem do cliente
     banner: { ...C.banner.CONFIG_PADRAO, modo: 'calculo', cmpL: '', cmpA: '', imgL: '', imgA: '', imgSrc: null, imgNome: '' },
-    adesivo: { ...C.adesivo.CONFIG_PADRAO },
+    adesivo: { ...C.adesivo.CONFIG_PADRAO, medidas: [C.adesivo.novaMedida()] },
     casamento: { ...C.casamento.CONFIG_PADRAO },
     bloquinho: { ...C.bloquinhos.CONFIG_PADRAO },
     hotmelt: { ...C.hotmelt.CONFIG_PADRAO },
@@ -943,12 +943,12 @@ const ROT_FOLHA = { sra3: 'Folha SRA3', meio: 'Meio metro', metro: 'Um metro', m
 const ROT_METROS = { proporcional: 'Mais de um metro · proporcional', m2: 'Mais de um metro · pelo m²', piso: 'Mais de um metro · mínimo de 1 m²' };
 function telaAdesivo() {
   const A = C.adesivo, e = ent.adesivo, P = PRECOS_ADESIVO;
-  const r = A.calcularAdesivo(e, P), max = A.quantidadesMaximas(e, P);
+  const r = A.calcularAdesivo(e, P);
+  // As quantidades máximas por folha são de uma medida só: com várias, somem.
+  const unica = e.medidas.find(m => cm(m.largura) > 0 && cm(m.altura) > 0) || e.medidas[0];
+  const max = r.varias ? [] : A.quantidadesMaximas({ ...e, ...unica, medidas: null }, P);
   est.textoMax = max.map(m => m.texto).join('\n\n');
-  const form = area('a-dados', 'ruler', 'O pedido',
-      campoNum('largura', 'Largura', { suf: 'cm', ph: '5' })
-      + campoNum('altura', 'Altura', { suf: 'cm', ph: '5' })
-      + campoNum('quantidade', 'Quantidade', { suf: 'un.', inteiro: true })
+  const form = area('a-dados', 'ruler', 'O pedido', medidasHTML(e.medidas, ['5', '5', '100'])
       + campoPrazo('prazo', 'Prazo de entrega', opcoesRapidas(prazo => A.calcularAdesivo({ ...e, prazo }, P))))
     + area('a-itens', 'layers', 'Material',
       campoOp('tipo', 'Vinil', A.TIPOS.map(t => ({ valor: t.valor, rotulo: t.rotulo, titulo: P[t.produtoMetro]?.nome || '' }))));
@@ -956,10 +956,10 @@ function telaAdesivo() {
       quantidade: m.quantidade, rotulo: ROT_FOLHA[m.folha], ok: true, total: m.preco, detalhe: `até ${fmtN(m.quantidade, 0)} un.`,
     })), r.ok && ['sra3', 'meio', 'metro'].includes(r.folha) ? (max.find(m => m.folha === r.folha)?.quantidade ?? null) : null, '',
     `<span>Clique numa folha para orçar a quantidade máxima dela.</span><button class="btn btn-sec btn-p" data-copiar-max style="margin-left:auto">${ico('copy', 'ico ico-s')}Copiar as três</button>`) : '';
-  const extras = `<div class="par">${montagemHTML(r.largura, r.altura, r.quantidade)}${porFolha}</div>`;
+  const extras = r.varias ? montagemVariasHTML(r) : `<div class="par">${montagemHTML(r.largura, r.altura, r.quantidade)}${porFolha}</div>`;
   const res = preco({
       total: r.total, ok: r.ok,
-      sub: !r.temMedidas ? 'Preencha largura e altura' : !r.ok ? 'Falta a quantidade' : `${reais(r.unitario)} por adesivo`,
+      sub: !r.temMedidas ? 'Preencha largura e altura' : !r.ok ? 'Falta a quantidade' : r.varias ? `${fmtN(r.quantidade, 0)} adesivos em ${r.medidas.length} medidas` : `${reais(r.unitario)} por adesivo`,
       erros: r.abaixoDoMinimo ? [`O tamanho mínimo para adesivo é ${C.adesivo.MINIMO_CM} × ${C.adesivo.MINIMO_CM} cm.`] : [],
       linhas: r.ok ? [['Folha do preço', r.folha === 'metros' ? ROT_METROS[r.regraMetros] || ROT_FOLHA.metros : ROT_FOLHA[r.folha]], ['Material', `${fmtN(r.metros)} m²`], ...(r.multiplicador > 1 ? [['Prazo', `+${Math.round((r.multiplicador - 1) * 100)}%`]] : [])] : [],
     })
@@ -1010,6 +1010,47 @@ function montagemHTML(largura, altura, quantidade) {
     ${folhaId === doPreco && quantidade > 0 ? `<p class="nota-ok">${ico('check', 'ico ico-s')}<span>${metros ? `É a folha do preço: ${fmtN(quantidade, 0)} adesivos somam ${fmtN(metros)} m² de material.` : `É a folha que o preço usa para ${fmtN(quantidade, 0)} adesivos.`}</span></p>` : ''}
     ${deitado && n > 0 ? `<p class="nota-ok">${ico('rotate-ccw', 'ico ico-s')}<span>Montados deitados: assim cabem mais nesta folha.</span></p>` : ''}
     <div class="legenda"><span><i style="background:color-mix(in srgb, var(--faca) 10%, transparent);box-shadow:inset 0 0 0 1px var(--faca)"></i>Sangria de 0,2 cm</span><span><i style="height:2px;background:repeating-linear-gradient(90deg, var(--faca) 0 3px, transparent 3px 5px)"></i>Linha de corte</span></div>
+  </section>`;
+}
+
+// A montagem de várias medidas juntas na mesma folha (lib/calculadoras/adesivo.js,
+// montar): o mesmo desenho da de uma medida, com cada peça no lugar dela e o
+// número da medida dentro, quando a peça é grande o bastante para ele.
+function montagemVariasHTML(r) {
+  const A = C.adesivo, S = A.SANGRIA, tit = `<div class="cartao-cab"><h2>${ico('layout-grid', 'ico ico-s')}Montagem na folha</h2></div>`;
+  if (!r.ok) return `<section class="cartao">${tit}<p class="vazio-card">Preencha a quantidade de cada medida para ver como os adesivos ficam montados na folha.</p></section>`;
+  const chave = r.medidas.map(m => `${m.l}x${m.a}x${m.q}`).join('|');
+  est.chaveMontagem = chave;
+  const doPreco = A.FOLHAS[r.folha] ? r.folha : 'metro';
+  const folhaId = est.folhaVista?.chave === chave ? est.folhaVista.folha : doPreco;
+  const folha = A.FOLHAS[folhaId];
+  const mo = A.montar(folha, r.medidas.map(m => ({ l: m.l + S, a: m.a + S, q: m.q })));
+  const wT = folha.wTotal ?? folha.w, hT = folha.hTotal ?? folha.h;
+  const k = Math.min(300 / wT, 300 / hT);
+  const W = wT * k, H = hT * k, X = 4, Y = 24, largSvg = X + W + 30, altSvg = Y + H + 4;
+  const ux = X + (wT - folha.w) / 2 * k, uy = Y + (hT - folha.h) / 2 * k;
+  const mx = ux + (folha.w - mo.w) / 2 * k, my = uy + (folha.h - mo.h) / 2 * k, s = (S / 2) * k, cx = X + W + 16;
+  const pecas = mo.pos.map(p => {
+    const x = mx + p.x * k, y = my + p.y * k, pw = p.w * k, ph = p.h * k, miudo = pw < 9 || ph < 9;
+    return `<rect x="${x}" y="${y}" width="${pw}" height="${ph}" fill="var(--faca)" fill-opacity=".1"/>`
+      + `<rect x="${x + s}" y="${y + s}" width="${Math.max(0, pw - 2 * s)}" height="${Math.max(0, ph - 2 * s)}" rx="${miudo ? 0 : 1.5}" fill="var(--superficie)" stroke="var(--faca)" stroke-width="${miudo ? .5 : 1}" ${miudo ? '' : 'stroke-dasharray="3 2"'}/>`
+      + (pw >= 22 && ph >= 18 ? `<text x="${x + pw / 2}" y="${y + ph / 2 + 3}" text-anchor="middle" font-size="8.5">${p.i + 1}</text>` : '');
+  }).join('');
+  const svg = `<svg viewBox="0 0 ${largSvg} ${altSvg}" width="${largSvg}" height="${altSvg}" role="img" aria-label="${fmtN(mo.n, 0)} de ${fmtN(r.quantidade, 0)} adesivos, de ${r.medidas.length} medidas, ${folhaId === 'sra3' ? 'na' : 'no'} ${folha.nome} de ${wT} por ${hT} centímetros, com área útil de ${folha.w} por ${folha.h}">
+    <rect class="papel" x="${X + .5}" y="${Y + .5}" width="${W - 1}" height="${H - 1}" rx="1.5"/>
+    ${mo.n > 0 ? pecas : `<text x="${X + W / 2}" y="${Y + H / 2}" text-anchor="middle">Não cabe nesta folha</text>`}
+    ${cotaH(X + .5, X + W - .5, 13, `${wT} cm`, 'var(--itens)')}
+    ${cotaV(cx, Y + .5, Y + H - .5, `${hT} cm`, 'var(--itens)')}
+  </svg>`;
+  const nota = folhaId !== doPreco ? ''
+    : A.FOLHAS[r.folha] ? `As ${r.medidas.length} medidas cabem juntas nesta folha: é a folha do preço.`
+    : `Não cabem juntos numa folha: o preço vai pelos ${fmtN(r.metros)} m² de material.`;
+  return `<section class="cartao">${tit}
+    <div class="seg" role="group" aria-label="Folha">${Object.entries(A.FOLHAS).map(([id, f]) => `<button data-folha="${id}" aria-pressed="${id === folhaId}">${f.rotulo}</button>`).join('')}</div>
+    <div class="desenho">${svg}</div>
+    <div class="montagem-n"><b>${fmtN(mo.n, 0)}</b><span>${mo.todas ? 'adesivos, todos' : `de ${fmtN(r.quantidade, 0)} adesivos cabem`} ${folhaId === 'sra3' ? 'na' : 'no'} ${folha.nome} de ${wT} × ${hT} cm · área útil ${folha.w} × ${folha.h} cm</span></div>
+    ${nota ? `<p class="nota-ok">${ico('check', 'ico ico-s')}<span>${nota}</span></p>` : ''}
+    <div class="legenda"><span><i style="background:color-mix(in srgb, var(--faca) 10%, transparent);box-shadow:inset 0 0 0 1px var(--faca)"></i>Sangria de 0,2 cm</span><span><i style="height:2px;background:repeating-linear-gradient(90deg, var(--faca) 0 3px, transparent 3px 5px)"></i>Linha de corte</span><span>O número é o da medida</span></div>
   </section>`;
 }
 
@@ -1075,11 +1116,14 @@ function telaCasamento() {
 
 /* ===== placa PS ===== */
 // Várias medidas, cada uma com a quantidade: uma linha por medida, com "Outra
-// medida" embaixo. O preço é do pedido inteiro (lib/calculadoras/placas.js).
-function medidasPlacaHTML(medidas) {
+// medida" embaixo. O preço é do pedido inteiro (lib/calculadoras/placas.js e,
+// no adesivo, lib/calculadoras/adesivo.js). `ph`: os exemplos de largura,
+// altura e quantidade.
+const CONTAS_DA_ABA = { placa: () => C.placas, adesivo: () => C.adesivo };
+function medidasHTML(medidas, ph = ['50', '30', '1']) {
   const linha = (m, i) => {
     const cel = (c, rot, suf, ph, modo) => `<label class="campo"><span class="rot${i ? ' so-leitor' : ''}">${rot}</span><span class="in"><input class="linha-in" data-pm="${i}:${c}" value="${esc(m[c])}" placeholder="${ph}" inputmode="${modo}" autocomplete="off" aria-label="${rot} da medida ${i + 1}"><i class="suf">${suf}</i></span></label>`;
-    return `<div class="pl-linha"><span class="pl-n num">${i + 1}</span>${cel('largura', 'Largura', 'cm', '50', 'decimal')}${cel('altura', 'Altura', 'cm', '30', 'decimal')}${cel('quantidade', 'Quantidade', 'un.', '1', 'numeric')}`
+    return `<div class="pl-linha"><span class="pl-n num">${i + 1}</span>${cel('largura', 'Largura', 'cm', ph[0], 'decimal')}${cel('altura', 'Altura', 'cm', ph[1], 'decimal')}${cel('quantidade', 'Quantidade', 'un.', ph[2], 'numeric')}`
       + (medidas.length > 1 ? `<button type="button" class="ib pl-tira" data-pm-tira="${i}" aria-label="Tirar a medida ${i + 1}" title="Tirar esta medida">${ico('x', 'ico ico-s')}</button>` : '<span class="pl-tira"></span>') + '</div>';
   };
   return `<div class="campo largo pl-medidas">${medidas.map(linha).join('')}<button type="button" class="btn btn-txt btn-p pl-mais" data-pm-mais>${ico('plus', 'ico ico-s')}Outra medida</button></div>`;
@@ -1113,7 +1157,7 @@ function encaixeHTML(r) {
 function telaPlaca() {
   const K = C.placas, e = ent.placa, P = PRECOS_PLACA;
   const r = K.calcularPlacas(e, P);
-  const form = area('a-dados', 'ruler', 'As placas', medidasPlacaHTML(e.medidas)
+  const form = area('a-dados', 'ruler', 'As placas', medidasHTML(e.medidas)
       + campoPrazo('prazo', 'Prazo de entrega', opcoesRapidas(prazo => K.calcularPlacas({ ...e, prazo }, P))))
     + area('a-itens', 'layers', 'Material',
       campoOp('espessura', 'Espessura', K.ESPESSURAS.map(x => ({ valor: x.valor, rotulo: x.rotulo, extra: P?.[x.valor] ? `${reais(P[x.valor].preco)}/m²` : 'sem preço', titulo: P?.[x.valor]?.nome || 'Não achei no catálogo' })))
@@ -1504,15 +1548,21 @@ document.addEventListener('click', e => {
     return render(`[data-modo-banner="${b.modo}"]`);
   }
   if (t.closest('[data-tirar-img]')) { Object.assign(ent.banner, { imgSrc: null, imgNome: '' }); return render(); }
-  // Placa PS: outra medida (o cursor já vai para a largura dela) ou tirar uma.
-  if (t.closest('[data-pm-mais]')) { ent.placa.medidas.push(C.placas.novaMedida()); return render(`[data-pm="${ent.placa.medidas.length - 1}:largura"]`); }
-  const pmt = t.closest('[data-pm-tira]'); if (pmt) { ent.placa.medidas.splice(+pmt.dataset.pmTira, 1); return render(); }
+  // Placa PS e adesivo: outra medida (o cursor já vai para a largura dela) ou tirar uma.
+  if (t.closest('[data-pm-mais]')) { const ms = ent[est.aba].medidas; ms.push(CONTAS_DA_ABA[est.aba]().novaMedida()); return render(`[data-pm="${ms.length - 1}:largura"]`); }
+  const pmt = t.closest('[data-pm-tira]'); if (pmt) { ent[est.aba].medidas.splice(+pmt.dataset.pmTira, 1); return render(); }
   if (t.closest('[data-copiar-max]')) {
     const bt = t.closest('[data-copiar-max]');
     animarCopia(bt, bt.closest('.cartao')?.querySelector('.faixas'), 'copiadas');
     return copiar(est.textoMax);
   }
-  const q = t.closest('[data-qtd]'); if (q) { ent[est.aba].quantidade = q.dataset.qtd; return render(seletorDe(q)); }
+  const q = t.closest('[data-qtd]');
+  if (q) {
+    // No adesivo, a quantidade é da medida preenchida (as faixas só aparecem com uma).
+    if (est.aba === 'adesivo') { const ms = ent.adesivo.medidas; (ms.find(m => cm(m.largura) > 0 && cm(m.altura) > 0) || ms[0]).quantidade = q.dataset.qtd; }
+    else ent[est.aba].quantidade = q.dataset.qtd;
+    return render(seletorDe(q));
+  }
   const fo = t.closest('[data-folha]'); if (fo) { est.folhaVista = { chave: est.chaveMontagem, folha: fo.dataset.folha }; return render(seletorDe(fo)); }
   if (t.closest('[data-detalhe]')) { est.detalhe = !est.detalhe; return render('[data-detalhe]'); }
   if (t.closest('[data-gaveta]')) { est.gaveta = true; est.grupo = est.grupo || PREMISSAS_UI[est.aba].grupos[0].id; renderGaveta('.gv-cab .ib'); return; }
@@ -1527,8 +1577,8 @@ document.addEventListener('click', e => {
 
 document.addEventListener('input', e => {
   const t = e.target;
-  // Placa PS: uma das medidas ("0:largura").
-  if (t.dataset.pm) { const [i, c] = t.dataset.pm.split(':'); const m = ent.placa.medidas[+i]; if (m) { m[c] = t.value; return render(); } }
+  // Placa PS e adesivo: uma das medidas ("0:largura").
+  if (t.dataset.pm) { const [i, c] = t.dataset.pm.split(':'); const m = ent[est.aba].medidas?.[+i]; if (m) { m[c] = t.value; return render(); } }
   if (t.dataset.k) {
     const e2 = ent[est.aba], k = t.dataset.k;
     if (t.dataset.pct) {
