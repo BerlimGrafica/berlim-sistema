@@ -1277,7 +1277,7 @@ function abrirSub(titulo, corpo, rotuloOk, aoSalvar) {
   document.getElementById('modal').appendChild(sub);
   lucide.createIcons();
   const fechar = () => sub.remove();
-  sub.addEventListener('click', e => { if (e.target === sub || e.target.closest('[data-sub-fecha]')) fechar(); });
+  sub.addEventListener('click', e => { if ((e.target === sub && apertouEm === sub) || e.target.closest('[data-sub-fecha]')) fechar(); });
   sub.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } });
   // aoSalvar pode esperar a página gravar (devolve uma promessa): o botão fica
   // em "Salvando…" e a janela só fecha se deu certo (false = fica aberta).
@@ -1517,6 +1517,10 @@ function trocarTema(escuro, origem, aplicar) {
 }
 
 /* ===== eventos ===== */
+// Clique no véu só fecha se o botão desceu no véu também, como na janela
+// antiga: selecionar um texto no modal e soltar o mouse fora não fecha nada.
+let apertouEm = null;
+document.addEventListener('mousedown', e => { apertouEm = e.target; }, true);
 document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('#tema')) {
@@ -1526,7 +1530,7 @@ document.addEventListener('click', e => {
   }
   if (POR_CIMA) {
     // Clique no véu fecha a janela — ou só o popover, se houver um aberto.
-    if (t.classList.contains('palco')) { if (popAberto) fecharPop(); else fecharPorCima(); return; }
+    if (t.classList.contains('palco')) { if (apertouEm !== t) return; if (popAberto) fecharPop(); else fecharPorCima(); return; }
     if (t.closest('.topo .fechar')) { fecharPorCima(); return; }
   }
   const modo = t.closest('[data-modo]');
