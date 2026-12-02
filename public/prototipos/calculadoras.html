@@ -1065,7 +1065,9 @@ function telaCasamento() {
   const medido = r.qtdPorA4 > 0 && (parseInt(e.qtdImpressoes, 10) || 0) > 0;
   const fechado = medido && !r.acabamentoLiberado;
   const motivoMin = `Só a partir de ${K.FOLHAS_MINIMAS_ACABAMENTO} folhas (este pedido usa ${r.qtdFolhasA4})`;
-  const notaMin = (escolhido) => (fechado && escolhido ? { nota: `${motivoMin}.`, alerta: true } : {});
+  // Fechadas, o porquê fica escrito embaixo das duas opções (não só na dica do
+  // mouse); em alerta se alguma já estava escolhida.
+  const notaFechado = fechado ? { nota: `Corte especial e laminação só a partir de ${K.FOLHAS_MINIMAS_ACABAMENTO} folhas A4: este pedido usa ${r.qtdFolhasA4}, já contando as de acerto.`, alerta: r.corteEspecial || r.laminado } : {};
   const form = area('a-dados', 'ruler', 'O pedido',
       campoNum('qtdManuais', 'Manuais', { suf: 'un.', inteiro: true })
       + campoNum('largura', 'Largura', { suf: 'cm' })
@@ -1081,12 +1083,12 @@ function telaCasamento() {
       + campoSeg('corteEspecial', 'Corte especial', [
           { valor: 'false', rotulo: 'Não' },
           { valor: 'true', rotulo: 'Sim', extra: `+${reais(K.CORTE_ESPECIAL_POR_FOLHA)}/folha`, titulo: `${reais(K.CORTE_ESPECIAL_POR_FOLHA)} por folha`, desativado: fechado && !r.corteEspecial, motivo: fechado ? motivoMin : '' },
-        ], { marcado: String(r.corteEspecial), ...notaMin(r.corteEspecial) })
+        ], { marcado: String(r.corteEspecial) })
       + campoSeg('laminacao', 'Laminação', K.LAMINACOES.map((l, i) => ({
           valor: l, rotulo: i === 0 ? 'Sem' : l.replace('Laminação ', '').replace(/^./, c => c.toUpperCase()),
           extra: i ? `+${reais(K.LAMINACAO_POR_FOLHA)}/folha` : '', titulo: i ? `${reais(K.LAMINACAO_POR_FOLHA)} por folha` : '',
           desativado: i > 0 && fechado && r.laminacao !== l, motivo: i > 0 && fechado ? motivoMin : '',
-        })), { marcado: r.laminacao, ...notaMin(r.laminado) }));
+        })), { marcado: r.laminacao, ...notaFechado }));
   const ok = r.ok;
   const cinza = t => ` <span style="color:var(--tinta-suave);font-weight:500">${t}</span>`;
   const res = preco({
