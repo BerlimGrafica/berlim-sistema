@@ -156,6 +156,9 @@ html[data-troca-tema] *, html[data-troca-tema] *::before, html[data-troca-tema] 
 /* campos sem caixa: só a linha de base, que acende na cor da área */
 .campo { display: block; }
 .campo > span, .campo > label { display: block; font-size: 11.5px; font-weight: 600; color: var(--tinta-suave); margin-bottom: 1px; }
+/* cliente: como o nome vai aparecer no sistema, com a empresa */
+.campo > .previa-cli { margin: 6px 0 0; font-weight: 500; font-size: 12px; }
+.previa-cli b { font-weight: 600; color: var(--tinta-corpo); }
 .linha-in { width: 100%; border: 0; background: transparent; outline: none; padding: 5px 0; color: var(--tinta); box-shadow: inset 0 -1px 0 var(--borda-forte); transition: box-shadow .15s; resize: none; }
 .linha-in:hover { box-shadow: inset 0 -1px 0 var(--tinta-fraca); }
 .linha-in:focus { box-shadow: inset 0 -2px 0 var(--foco, var(--brand)); }
@@ -1291,10 +1294,14 @@ function abrirSub(titulo, corpo, rotuloOk, aoSalvar) {
   return sub;
 }
 // Os campos do cliente: os mesmos para cadastrar e para editar.
+// "Aparece no sistema como Nome • Empresa": a mesma regra do rotuloCliente
+// (lib/utils/formatters.js) e o mesmo aviso da janela de cliente da tela atual.
+const previaCliente = (nome, empresa) => (nome.trim() && empresa.trim() ? `Aparece no sistema como <b>${esc(nome.trim())} • ${esc(empresa.trim())}</b>` : '');
 function formCliente(v = {}) {
+  const previa = previaCliente(v.nome || '', v.empresa || '');
   return `
     <label class="campo"><span>Nome <b class="req">*</b></span><input class="linha-in" name="nome" value="${esc(v.nome || '')}" placeholder="Nome do contato"></label>
-    <label class="campo"><span>Empresa</span><input class="linha-in" name="empresa" value="${esc(v.empresa || '')}" placeholder="Quando compra por uma empresa"></label>
+    <label class="campo"><span>Empresa</span><input class="linha-in" name="empresa" value="${esc(v.empresa || '')}" placeholder="Quando compra por uma empresa"><span class="previa-cli" data-previa-cli aria-live="polite"${previa ? '' : ' hidden'}>${previa}</span></label>
     <div class="duas">
       <label class="campo"><span>WhatsApp</span><input class="linha-in num" name="tel" value="${esc(v.telefone || '')}" placeholder="(00) 00000-0000" inputmode="tel"></label>
       <label class="campo"><span>E-mail</span><input class="linha-in" name="email" type="email" value="${esc(v.email || '')}" placeholder="nome@empresa.com"></label>
@@ -1581,6 +1588,10 @@ document.addEventListener('change', e => {
 
 document.addEventListener('input', e => {
   const t = e.target;
+  if ((t.name === 'nome' || t.name === 'empresa') && t.closest('.sub-card')) {
+    const card = t.closest('.sub-card'), el = card.querySelector('[data-previa-cli]');
+    if (el) { const p = previaCliente(card.querySelector('[name=nome]').value, card.querySelector('[name=empresa]').value); el.innerHTML = p; el.hidden = !p; return; }
+  }
   if (t.id === 'cli') { os.cliente = null; renderCliente(); lucide.createIcons(); popClientes(t); return; }
   if (t.id === 'in-cat') { rasc.nome = t.value; rasc.prodId = null; popCatalogo(t); return; }
   if (t.id === 'in-esp') { rasc.esp = t.value; atualizaBotaoItem(); return; }
