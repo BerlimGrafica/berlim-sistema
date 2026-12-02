@@ -732,7 +732,7 @@ function renderA() {
       <div class="grp-corpo ${fechado ? 'fechado' : ''}"><div class="grp-dentro"><div class="lista">${x.itens.map(linha).join('')}</div></div></div>`;
   }).join('') : vazioHTML();
   return `<div class="pg">${topo('Produção', `${PED.length} O.S. em andamento · ${PED.filter(atrasada).length} atrasadas`, g.length ? botaoTodos(g.map(x => x.chave)) : '')}${g.length ? cabTabela() : ''}<div class="conteudo">${body}</div>
-    <div class="dicas"><span><kbd>/</kbd> buscar</span><span><kbd>N</kbd> nova O.S.</span><span>clique na linha para ver tudo</span><span>botão direito para mais ações</span></div></div>${barraMob()}`;
+    <div class="dicas"><span><kbd>/</kbd> buscar</span><span><kbd>N</kbd> nova O.S.</span><span><kbd>Ctrl</kbd> <kbd>Z</kbd> desfazer</span><span>clique na linha para ver tudo</span><span>botão direito para mais ações</span></div></div>${barraMob()}`;
 }
 /* ===== detalhe (gaveta no computador, folha no celular) ===== */
 function detalhe(p, naGaveta) {
@@ -803,8 +803,9 @@ function popResp(anc, p) {
   const pop = abrirPop(anc, desenhar());
   pop.addEventListener('click', e => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
-    const n = b.dataset.v; p.resp = p.resp.includes(n) ? p.resp.filter(x => x !== n) : [...p.resp, n];
+    const n = b.dataset.v, antes = p.resp; p.resp = p.resp.includes(n) ? p.resp.filter(x => x !== n) : [...p.resp, n];
     gravar(p.id, 'responsavel', p.resp.join(', '));
+    registrar(`responsáveis da #${p.id}`, () => { atual(p).resp = antes; gravar(p.id, 'responsavel', antes.join(', ')); });
     pop.innerHTML = desenhar(); lucide.createIcons(); render();
   });
 }
@@ -860,7 +861,16 @@ function popPrazo(anc, p) {
   if (r.right > innerWidth - 8) pop.style.left = Math.max(8, innerWidth - r.width - 8) + 'px';
   if (r.bottom > innerHeight - 8) pop.style.top = Math.max(8, innerHeight - r.height - 8) + 'px';
   (pop.querySelector('.atalhos .on') || pop.querySelector('.atalhos button'))?.focus();
-  const pronto = () => { fecharPop(); est.animar = true; render(); toast(`Prazo da #${p.id}: ${estadoPrazo(p).txt}${p.hora ? ' até ' + p.hora : ''}`); };
+  const antesPz = () => ({ prazo: p.prazo, hora: p.hora });
+  const pronto = antes => {
+    fecharPop(); est.animar = true; render();
+    toast(`Prazo da #${p.id}: ${estadoPrazo(p).txt}${p.hora ? ' até ' + p.hora : ''}`, registrar(`prazo da #${p.id}`, () => {
+      const x = atual(p);
+      if (x.prazo !== antes.prazo) gravar(p.id, 'prazo', antes.prazo || null);
+      if (x.hora !== antes.hora) gravar(p.id, 'prazo_hora', antes.hora || null);
+      Object.assign(x, antes);
+    }));
+  };
   const desenhar = () => { pop.querySelector('.pcal').innerHTML = calPz(c, p.prazo || ''); lucide.createIcons(); };
   pop.addEventListener('click', e => {
     // O clique redesenha o calendário e o alvo sai do documento: sem parar aqui,
@@ -871,15 +881,16 @@ function popPrazo(anc, p) {
     const mes = e.target.closest('[data-pmes]'); if (mes) { c.base.setMonth(+mes.dataset.pmes); c.vista = 'dias'; return desenhar(); }
     const ano = e.target.closest('[data-pano]'); if (ano) { c.base.setFullYear(+ano.dataset.pano); c.vista = 'meses'; return desenhar(); }
     const hb = e.target.closest('button[data-h]');
-    if (hb) { p.hora = hb.dataset.h; gravar(p.id, 'prazo_hora', p.hora || null); return pronto(); }
+    if (hb) { const antes = antesPz(); p.hora = hb.dataset.h; gravar(p.id, 'prazo_hora', p.hora || null); return pronto(antes); }
     const dia = e.target.closest('[data-pdia]'); if (!dia) return;
+    const antes = antesPz();
     p.prazo = dia.dataset.pdia; gravar(p.id, 'prazo', p.prazo || null);
     if (!p.prazo && p.hora) { p.hora = ''; gravar(p.id, 'prazo_hora', null); }
-    pronto();
+    pronto(antes);
   });
   // O horário digitado: os dois pontos entram sozinhos; vale com Enter ou ao sair.
   const h = pop.querySelector('[data-hora]');
-  const aplicarHora = () => { const v = horaPz(h.value); if (!v || v === p.hora) return; p.hora = v; gravar(p.id, 'prazo_hora', v); pronto(); };
+  const aplicarHora = () => { const v = horaPz(h.value); if (!v || v === p.hora) return; const antes = antesPz(); p.hora = v; gravar(p.id, 'prazo_hora', v); pronto(antes); };
   h?.addEventListener('input', () => { const d = h.value.replace(/\D/g, '').slice(0, 4); h.value = d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d; });
   h?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicarHora(); } });
   h?.addEventListener('blur', () => { if (h.isConnected) aplicarHora(); });
@@ -913,9 +924,29 @@ function toast(msg, desfazer) {
   const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
   el.innerHTML = ico('check-circle-2') + `<span>${esc(msg)}</span>` + (desfazer ? '<button>Desfazer</button>' : '');
   document.body.appendChild(el); lucide.createIcons();
-  if (desfazer) el.querySelector('button').addEventListener('click', () => { desfazer(); el.remove(); });
+  if (desfazer) el.querySelector('button').addEventListener('click', () => { el.remove(); desfazerUltimo(desfazer); });
   toastTimer = setTimeout(() => el.remove(), desfazer ? 5000 : 2400);
 }
+// Ctrl+Z: as mudanças feitas nesta tela, da mais recente para a mais antiga.
+// Cada mudança entra na pilha com o jeito de voltar; o "Desfazer" do aviso tira
+// a mesma entrada, para não desfazer duas vezes. A pilha é desta tela aberta:
+// recarregar a página começa do zero.
+const pilhaDesfazer = [];
+const MAX_DESFAZER = 30;
+function registrar(rotulo, voltar) {
+  const a = { rotulo, voltar };
+  pilhaDesfazer.push(a); if (pilhaDesfazer.length > MAX_DESFAZER) pilhaDesfazer.shift();
+  return a;
+}
+function desfazerUltimo(a = pilhaDesfazer.at(-1)) {
+  if (!a) return toast('Nada para desfazer');
+  const i = pilhaDesfazer.indexOf(a); if (i < 0) return;
+  pilhaDesfazer.splice(i, 1);
+  fecharPop(); a.voltar(); est.animar = true; render();
+  toast(`Desfeito: ${a.rotulo}`);
+}
+// A O.S. de agora: se a lista foi recarregada (tempo real), o objeto é outro.
+const atual = p => porId(p.id) || p;
 function acaoSistema(m, p) {
   // Abrir a O.S. completa abre por cima o novo modal de O.S. com a O.S. real
   // (hooks/useAbrirOSDoPrototipo.js); imprimir e duplicar usam as mesmas
@@ -933,7 +964,7 @@ function mudarStatus(p, s) {
   if (p.status === s) return;
   const antes = p.status; p.status = s; est.animar = true; render();
   gravar(p.id, 'status', s);
-  toast(`#${p.id} → ${s}`, () => { p.status = antes; gravar(p.id, 'status', antes); est.animar = true; render(); });
+  toast(`#${p.id} → ${s}`, registrar(`etapa da #${p.id}`, () => { atual(p).status = antes; gravar(p.id, 'status', antes); }));
 }
 function concluir(p, direto) {
   if (!direto && est.conf !== p.id) { est.conf = p.id; render(); clearTimeout(concluir.t); concluir.t = setTimeout(() => { if (est.conf === p.id) { est.conf = null; render(); } }, 3500); return; }
@@ -944,10 +975,10 @@ function concluir(p, direto) {
   // atual); desfazer devolve os dois como estavam.
   const antes = { status: p.status, prazo: p.prazo };
   gravar(p.id, 'status', 'Concluído');
-  toast(`O.S. #${p.id} concluída`, () => {
-    PED.splice(Math.min(i, PED.length), 0, p); gravar(p.id, 'status', antes.status); gravar(p.id, 'prazo', antes.prazo || null);
-    est.animar = true; render();
-  });
+  toast(`O.S. #${p.id} concluída`, registrar(`conclusão da #${p.id}`, () => {
+    if (!porId(p.id)) PED.splice(Math.min(i, PED.length), 0, p);
+    Object.assign(atual(p), antes); gravar(p.id, 'status', antes.status); gravar(p.id, 'prazo', antes.prazo || null);
+  }));
 }
 // O que mudou no sistema (alguém salvou uma O.S., a gravação daqui voltou)
 // chega por mensagem: a lista troca sem recarregar a tela, e a gaveta aberta
@@ -1040,15 +1071,24 @@ document.addEventListener('click', e => {
     return abrirGaveta(p);
   }
   if (a === 'fechar-gaveta') { est.gaveta = null; return desarmou ? render() : renderGaveta(); }
-  if (a === 'item') { const it = p.itens.find(i => String(i[0]) === el.dataset.item); it[2] = !it[2]; paraPai({ tipo: 'item-os', id: p.id, item: it[0], concluido: it[2] }); render(); const todos = p.itens.every(i => i[2]); if (todos && it[2]) toast(`Todos os itens da #${p.id} feitos`); return; }
+  if (a === 'item') {
+    const it = p.itens.find(i => String(i[0]) === el.dataset.item); const antes = it[2];
+    it[2] = !it[2]; paraPai({ tipo: 'item-os', id: p.id, item: it[0], concluido: it[2] }); render();
+    const volta = registrar(`item “${it[1]}” da #${p.id}`, () => { const x = atual(p).itens.find(i => i[0] === it[0]); if (x) x[2] = antes; paraPai({ tipo: 'item-os', id: p.id, item: it[0], concluido: antes }); });
+    if (it[2] && p.itens.every(i => i[2])) toast(`Todos os itens da #${p.id} feitos`, volta);
+    return;
+  }
   if (a === 'arte') {
     // O OK do cliente grava em "aprovado", como na tela atual. Quando e quem
     // registrou ficam só nesta tela (o banco ainda não tem onde guardar).
     const antes = { arte: p.arte, arteEm: p.arteEm };
     p.arte = !p.arte; p.arteEm = p.arte ? new Date() : null; gravar(p.id, 'aprovado', p.arte); render();
-    return toast(p.arte ? `OK do cliente registrado na #${p.id}` : `A arte da #${p.id} voltou a aguardar o OK`, () => { Object.assign(p, antes); gravar(p.id, 'aprovado', p.arte); render(); });
+    return toast(p.arte ? `OK do cliente registrado na #${p.id}` : `A arte da #${p.id} voltou a aguardar o OK`, registrar(`OK da arte da #${p.id}`, () => { Object.assign(atual(p), antes); gravar(p.id, 'aprovado', antes.arte); }));
   }
-  if (a === 'entrega') { p.entrega = !p.entrega; gravar(p.id, 'entrega', p.entrega); render(); return toast(p.entrega ? `#${p.id} pronta para entrega` : `#${p.id} ainda não está pronta`); }
+  if (a === 'entrega') {
+    const antes = p.entrega; p.entrega = !p.entrega; gravar(p.id, 'entrega', p.entrega); render();
+    return toast(p.entrega ? `#${p.id} pronta para entrega` : `#${p.id} ainda não está pronta`, registrar(`“pronta para entrega” da #${p.id}`, () => { atual(p).entrega = antes; gravar(p.id, 'entrega', antes); }));
+  }
   if (a === 'concluir') return concluir(p, false);
   if (['editar', 'imprimir', 'duplicar'].includes(a)) return acaoSistema(a, p);
   // Abrir/fechar a etapa mexe só nas classes, sem redesenhar a tela: assim a
@@ -1091,6 +1131,7 @@ document.addEventListener('keydown', e => {
   if (digitando) return;
   // Com a gaveta aberta, Enter abre a O.S. completa, o mesmo que o ⤢ do topo dela.
   if (est.gaveta && e.key === 'Enter' && !e.target.closest?.('button')) return acaoSistema('editar', porId(est.gaveta));
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); return desfazerUltimo(); }
   if (e.key === '/') { e.preventDefault(); return tela.querySelector('[data-busca]')?.focus(); }
   if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); novaOS(); return; }
 });
