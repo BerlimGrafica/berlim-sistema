@@ -22,8 +22,8 @@ import { prepararNoSistema } from '@/lib/prototipos/noSistema';
 // Como nos outros protótipos, public/prototipos/vendas.html é só a casca. Os
 // números entram aqui, lidos pela sessão de quem está logado:
 // - o primeiro período vai junto do HTML, no lugar do marcador /*VENDAS*/;
-// - trocar o período ou abrir um dia o protótipo PEDE por mensagem, e a página
-//   responde. Nada é buscado sem a tela aberta, e nada em laço.
+// - trocar o período, abrir um dia ou abrir um produto o protótipo PEDE por
+//   mensagem, e a página responde. Nada é buscado sem a tela aberta, e nada em laço.
 // Cada período custa duas chamadas de metricas_vendas (ele e o anterior, para a
 // comparação). O relatório do dia lê só as O.S. daquele dia, quando é aberto.
 // As contas de uma categoria de despesa saem da memória (FinanceiroContext já
@@ -167,6 +167,24 @@ export default function Page() {
         return { dias };
     }, []);
 
+    // Um produto aberto na lista (aba Produtos): uma chamada, só quando a linha
+    // abre, com o período escolhido e o de comparação. O gráfico por mês o
+    // protótipo já tem (serie_produto_mes); daqui vêm local e clientes. Em
+    // demonstração, nomes mascarados.
+    const buscarProduto = useCallback(async (produto, inicio, fim, antInicio, antFim) => {
+        const { data: d, error } = await supabase.rpc('detalhe_produto_vendas', {
+            p_produto: produto, p_inicio: inicio, p_fim: fim, p_ant_inicio: antInicio || null, p_ant_fim: antFim || null,
+        });
+        // Antes de rodar supabase/detalhe_produto_vendas_migration.sql a função não existe.
+        if (error?.code === 'PGRST202') throw new Error('A consulta do produto ainda não foi criada no banco.');
+        if (error) throw error;
+        return {
+            ...d,
+            clientes_top: (d.clientes_top || []).map(c => ({ ...c, rotulo: mascararCliente(c.rotulo, isDemo) })),
+            cores: Object.fromEntries((d.locais || []).map(l => [l.local, corDoNome(l.local)[0]])),
+        };
+    }, [isDemo]);
+
     // O mesmo recorte de metricas_vendas: vencimento dentro do período e a
     // categoria vazia contada como "Despesa".
     const contasDaCategoria = useCallback((inicio, fim, categoria) => (contasPagar || [])
@@ -212,13 +230,18 @@ export default function Page() {
                 try { responder({ tipo: 'calendario', mes: msg.mes, ...(await buscarCalendario(msg.mes, msg.planilha === true)) }); }
                 catch (err) { responder({ tipo: 'calendario-erro', mes: msg.mes, erro: err.message || 'Não deu para carregar o mês.' }); }
             }
+            if (msg.tipo === 'pedir-produto' && typeof msg.produto === 'string' && msg.produto.length <= 300 && ehData(msg.inicio) && ehData(msg.fim)) {
+                const ant = ehData(msg.antInicio) && ehData(msg.antFim) ? [msg.antInicio, msg.antFim] : [null, null];
+                try { responder({ tipo: 'produto', chave: msg.chave, dados: await buscarProduto(msg.produto, msg.inicio, msg.fim, ...ant) }); }
+                catch (err) { responder({ tipo: 'produto-erro', chave: msg.chave, erro: err.message || 'Não deu para carregar o produto.' }); }
+            }
             if (msg.tipo === 'pedir-contas' && ehData(msg.inicio) && ehData(msg.fim) && typeof msg.categoria === 'string') {
                 responder({ tipo: 'contas', pedido: msg.pedido, categoria: msg.categoria, contas: contasDaCategoria(msg.inicio, msg.fim, msg.categoria) });
             }
         }
         window.addEventListener('message', aoReceber);
         return () => window.removeEventListener('message', aoReceber);
-    }, [iframeRef, buscarPeriodo, buscarDia, buscarCalendario, contasDaCategoria]);
+    }, [iframeRef, buscarPeriodo, buscarDia, buscarCalendario, buscarProduto, contasDaCategoria]);
 
     // O HTML é montado uma vez: trocar de período não recarrega o iframe.
     const html = useMemo(() => {

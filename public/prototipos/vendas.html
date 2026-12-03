@@ -410,7 +410,63 @@ button.tab-lin:hover { background: var(--sutil); }
 .parte { display: flex; align-items: center; gap: 8px; justify-content: flex-end; color: var(--tinta-suave); font-size: 12px; }
 .parte i { width: 46px; height: 5px; border-radius: 3px; background: var(--realce); overflow: hidden; flex-shrink: 0; }
 .parte i b { display: block; height: 100%; background: var(--c); border-radius: 3px; }
-.t-prod { grid-template-columns: 22px 16px minmax(0, 1fr) 96px 104px 92px; }
+.t-prod { grid-template-columns: 22px 16px minmax(0, 1fr) 96px 104px 92px 16px; }
+/* A linha do produto abre o resumo embaixo dela; o quadradinho, sozinho, põe
+   e tira o produto do gráfico. */
+.lin-prod { cursor: pointer; transition: background .12s; }
+.lin-prod:hover, .lin-prod.aberta { background: var(--sutil); }
+.lin-prod button.nome { text-align: left; }
+.lin-prod button.nome:focus-visible { outline-offset: 3px; }
+button.marca { cursor: pointer; transition: box-shadow .12s; }
+button.marca:hover { box-shadow: inset 0 0 0 1.5px var(--tinta-suave); }
+.marca[aria-pressed="true"] { background: var(--cor); box-shadow: none; color: #fff; }
+.no-graf .spark polyline { stroke: var(--cor); stroke-width: 2; }
+.lin-prod .chev-l { color: var(--tinta-fraca); transition: transform .2s var(--saida), color .12s; }
+.lin-prod:hover .chev-l { color: var(--tinta-suave); }
+.lin-prod.aberta .chev-l { transform: rotate(180deg); color: var(--tinta); }
+/* o resumo aberto: gráfico por mês, onde foi produzido e quem mais compra */
+.prod-aberto { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px 16px 66px; background: var(--sutil); border-top: 1px solid var(--borda-fraca); }
+.prod-aberto.entra-pa { animation: abrePa .32s var(--saida); }
+@keyframes abrePa { from { opacity: 0; transform: translateY(-4px); } }
+.prod-aberto .dsec { margin-top: 0; }
+.dsec-cab .ico { color: var(--c); }
+.pa-corpo { padding: 12px 14px 14px; }
+.pa-total { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pa-total b { font-size: 20px; font-weight: 700; color: var(--tinta); letter-spacing: -.02em; }
+.pa-total span { font-size: 12px; color: var(--tinta-suave); }
+.pa-linha { font-size: 12px; color: var(--tinta-suave); margin: 3px 0 0; min-height: 18px; }
+.pa-linha b { color: var(--tinta-corpo); font-weight: 600; }
+.pa-graf { margin-top: 26px; }
+.pa-barras { position: relative; display: grid; grid-template-columns: repeat(var(--n, 12), minmax(0, 1fr)); gap: 2px; align-items: end; height: 112px; border-bottom: 1px solid var(--borda); }
+/* cada mês é uma coluna da altura toda: o alvo da dica, maior que a barra */
+.pa-barras .pc { height: 100%; display: flex; align-items: flex-end; padding: 0 3px; border-radius: 4px; }
+.pa-barras .pc:focus-visible { outline-offset: 0; }
+.pa-barras .b { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--itens); opacity: .42; transform-origin: bottom; animation: crescerY .6s var(--saida) both; animation-delay: calc(var(--i, 0) * 22ms); transition: opacity .12s; }
+.pa-barras .b.atual { opacity: 1; }
+.pa-barras .pc:hover .b, .pa-barras .pc:focus-visible .b { opacity: .8; }
+.pa-barras .pc:hover .b.atual, .pa-barras .pc:focus-visible .b.atual { opacity: 1; }
+/* os dados chegando redesenham o resumo: as barras não crescem de novo */
+.prod-aberto.quieto .pa-barras .b { animation: none; }
+.pa-media { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--brand); pointer-events: none; }
+.pa-media span { position: absolute; right: 0; bottom: 3px; font-size: 11px; font-weight: 600; color: var(--brand-tinta); background: var(--superficie); padding-left: 4px; white-space: nowrap; }
+.pa-x { display: grid; grid-template-columns: repeat(var(--n, 12), minmax(0, 1fr)); gap: 2px; margin-top: 5px; font-size: 10.5px; color: var(--tinta-suave); text-align: center; font-variant-numeric: tabular-nums; }
+.pa-x .atual { color: var(--tinta); font-weight: 700; }
+.pa-lista { list-style: none; padding: 0; }
+.pa-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--borda-fraca); }
+.pa-lista li:first-child { border-top: 0; }
+.pa-lista .t { font-weight: 600; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.pa-lista .t span { overflow: hidden; text-overflow: ellipsis; }
+.pa-lista .s { grid-column: 1; font-size: 12px; color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-lista .v { font-weight: 600; color: var(--tinta); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pa-lista .vs { grid-column: 2; font-size: 11.5px; color: var(--tinta-suave); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pa-lista .balcao .t { color: var(--tinta-corpo); font-weight: 500; }
+.pa-medidor { margin: 12px 14px 4px; }
+.pa-espera { padding: 14px; }
+.pa-erro { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; color: var(--perigo); font-size: 12.5px; font-weight: 600; }
+@media (max-width: 1100px) {
+  .prod-aberto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-left: 16px; }
+  .prod-aberto > :first-child { grid-column: 1 / -1; }
+}
 .t-cli { grid-template-columns: 28px minmax(0, 1fr) 64px 104px 112px 92px; }
 .marca { width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--borda-forte); display: grid; place-items: center; color: transparent; }
 .marca .ico { width: 12px; height: 12px; }
@@ -597,7 +653,9 @@ html:has(.gaveta:not(.sai)) { overflow: hidden; scrollbar-gutter: stable; }
   .lin-x span:nth-child(even):not(.hoje) { visibility: hidden; }
   /* nas tabelas, o que é número de apoio desce para baixo do nome */
   .tab-cab { display: none; }
-  .t-prod { grid-template-columns: 16px minmax(0, 1fr) auto; row-gap: 2px; padding-top: 9px; padding-bottom: 9px; }
+  .t-prod { grid-template-columns: 16px minmax(0, 1fr) auto 14px; row-gap: 2px; padding-top: 9px; padding-bottom: 9px; }
+  .prod-aberto { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .pa-x span:nth-child(even):not(.atual) { visibility: hidden; }
   .t-prod .pos, .t-prod .spark { display: none; }
   .t-prod .parte { grid-column: 2 / -1; justify-content: flex-start; }
   .t-cli { grid-template-columns: 24px minmax(0, 1fr) auto; row-gap: 2px; padding-top: 9px; padding-bottom: 9px; }
@@ -737,6 +795,8 @@ const est = {
   aba: ABAS[0]?.[0] || 'geral', serie: 'dia',
   per: periodoDe(DADOS.inicio, DADOS.fim), carregando: false, pedido: 0, erro: null,
   sel: null, slots: new Map(), buscaProd: '', buscaCli: '', limProd: 30, limCli: 50,
+  // O produto aberto na lista (o resumo embaixo da linha).
+  aberto: null, animarAberto: false,
 };
 const dia = { iso: null, pedidos: null, erro: null, abertos: new Set() };
 function rotuloPeriodo(p = est.per) {
@@ -1055,7 +1115,7 @@ function telaProdutos() {
     + `<div style="height:20px"></div>`
     + area('a-itens', 'list', 'Vendas por produto<small>no período escolhido</small>', rk.length ? reais(total) : '',
       rk.length ? `<div class="ferramentas"><label class="busca">${ico('search')}<input id="busca-prod" value="${esc(est.buscaProd)}" placeholder="Buscar produto" autocomplete="off"><button type="button" class="limpar" data-limpa-busca="busca-prod" aria-label="Limpar busca" title="Limpar busca">${ico('x', 'ico ico-s')}</button><kbd>/</kbd></label><span class="conta" id="conta-prod"></span></div>
-        <div class="tab-cab t-prod"><span>#</span><span></span><span>Produto</span><span>Por mês</span><span class="d">Vendido</span><span class="d">Parte</span></div>
+        <div class="tab-cab t-prod"><span>#</span><span></span><span>Produto</span><span>Por mês</span><span class="d">Vendido</span><span class="d">Parte</span><span></span></div>
         <div class="tab-corpo" id="tab-prod">${linhasProdutos()}</div>` : vazio('Nenhum produto faturado no período.', 'package'));
 }
 // Os meses do gráfico de produtos: os 12 últimos, a partir do primeiro com
@@ -1114,11 +1174,88 @@ function linhasProdutos() {
   const conta = document.getElementById('conta-prod'); if (conta) conta.textContent = q ? `${plural(lista.length, 'produto', 'produtos')} de ${inteiro(rk.length)}` : plural(rk.length, 'produto', 'produtos');
   if (!lista.length) return vazio('Nenhum produto com esse nome.', 'search');
   const spark = nome => { const s = serieCortada(nome); if (!s) return '<span></span>'; const mx = Math.max(1, ...s); return `<svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${s.map((v, i) => `${s.length > 1 ? i / (s.length - 1) * 100 : 50},${96 - v / mx * 92}`).join(' ')}"/></svg>`; };
-  return mostrar.map(r => { const on = est.sel.includes(r.rotulo);
-    return `<button class="tab-lin t-prod a-itens" data-prod="${esc(r.rotulo)}" aria-pressed="${on}" style="--cor:${on ? corProd(r.rotulo) : 'var(--tinta-fraca)'}" title="${on ? 'Tirar do gráfico' : 'Pôr no gráfico'}">
-      <span class="pos num">${r.pos}</span><span class="marca">${ico('check')}</span><span class="nome" title="${esc(legivel(r.rotulo))}">${esc(legivel(r.rotulo))}</span>${spark(r.rotulo)}
-      <span class="v num">${reais(r.centavos)}</span><span class="parte num"><i><b style="width:${Math.max(2, r.centavos / (rk[0]?.centavos || 1) * 100)}%"></b></i>${pctTxt(r.centavos, total)}</span></button>`; }).join('')
+  return mostrar.map(r => { const on = est.sel.includes(r.rotulo), ab = est.aberto === r.rotulo, nome = legivel(r.rotulo);
+    return `<div class="tab-lin t-prod a-itens lin-prod ${on ? 'no-graf' : ''} ${ab ? 'aberta' : ''}" data-linha-prod="${esc(r.rotulo)}" style="--cor:${on ? corProd(r.rotulo) : 'var(--tinta-fraca)'}">
+      <span class="pos num">${r.pos}</span><button class="marca" data-prod="${esc(r.rotulo)}" aria-pressed="${on}" aria-label="${on ? 'Tirar' : 'Pôr'} ${esc(nome)} ${on ? 'do' : 'no'} gráfico" title="${on ? 'Tirar do gráfico' : 'Pôr no gráfico'}">${ico('check')}</button><button class="nome" aria-expanded="${ab}" title="${esc(nome)}">${esc(nome)}</button>${spark(r.rotulo)}
+      <span class="v num">${reais(r.centavos)}</span><span class="parte num"><i><b style="width:${Math.max(2, r.centavos / (rk[0]?.centavos || 1) * 100)}%"></b></i>${pctTxt(r.centavos, total)}</span><span class="chev-l" aria-hidden="true">${ico('chevron-down', 'ico ico-s')}</span></div>${ab ? `<div class="prod-aberto ${est.animarAberto ? 'entra-pa' : ''}" id="det-prod">${painelProduto(r)}</div>` : ''}`; }).join('')
     + (lista.length > mostrar.length ? `<div class="mais"><button class="ver" data-mais="prod">Mostrar mais ${Math.min(30, lista.length - mostrar.length)} de ${inteiro(lista.length - mostrar.length)}</button></div>` : '');
+}
+
+/* ===== o produto aberto na lista ===== */
+// Clicar na linha abre, embaixo dela, o resumo do produto no período: o gráfico
+// por mês (já na memória, serie_produto_mes) e, pedidos à página só quando a
+// linha abre, onde foi produzido e quem mais compra (detalhe_produto_vendas). Cada produto e período é buscado uma vez por tela
+// aberta; reabrir usa o que já veio.
+const prodDet = new Map();
+let pedidoProd = 0;
+const chaveProd = nome => `${nome}|${est.per.inicio}|${est.per.fim}`;
+function pedirDetalhe(nome) {
+  const chave = chaveProd(nome);
+  if (prodDet.has(chave)) return;
+  prodDet.set(chave, { esperando: true });
+  if (!paraPai({ tipo: 'pedir-produto', pedido: ++pedidoProd, chave, produto: nome, inicio: est.per.inicio, fim: est.per.fim, antInicio: ANT_PER?.[0] || null, antFim: ANT_PER?.[1] || null })) {
+    prodDet.set(chave, { erro: 'Fora do sistema o protótipo não busca o produto no banco.' });
+  }
+}
+function redesenharLista(focoEm) {
+  const tab = document.getElementById('tab-prod'); if (!tab) return;
+  tab.innerHTML = linhasProdutos(); est.animarAberto = false; lucide.createIcons();
+  if (focoEm) [...tab.querySelectorAll('[data-linha-prod]')].find(l => l.dataset.linhaProd === focoEm)?.querySelector('button.nome')?.focus({ preventScroll: true });
+}
+function abrirProduto(nome) {
+  est.aberto = est.aberto === nome ? null : nome;
+  if (est.aberto) { est.animarAberto = true; pedirDetalhe(nome); }
+  redesenharLista(nome);
+}
+function redesenharPainel() {
+  const el = document.getElementById('det-prod'), r = (M.ranking_produto || []).find(x => x.rotulo === est.aberto);
+  if (!el || !r) return;
+  el.classList.remove('entra-pa'); el.classList.add('quieto');
+  el.innerHTML = painelProduto(r); lucide.createIcons();
+}
+const esperaPa = () => `<div class="pa-espera"><span class="somando">${ico('loader-circle')}buscando no banco…</span></div>`;
+const secPa = (cls, icone, titulo, meta, corpo) => `<section class="dsec ${cls}"><div class="dsec-cab">${ico(icone, 'ico ico-s')}<h3>${titulo}</h3>${meta ? `<span class="area-meta num">${meta}</span>` : ''}</div>${corpo}</section>`;
+function barrasProduto(nome) {
+  const v = serieCortada(nome), { meses } = mesesProdutos();
+  if (!v || !v.some(x => x > 0)) return vazio('Sem venda nos últimos 12 meses.', 'bar-chart-3');
+  const mx = Math.max(...v), n = v.length, media = v.reduce((a, b) => a + b, 0) / n;
+  const rotMes = mes => { const [a, m] = mes.split('-').map(Number); return m === 1 ? `jan/${String(a).slice(2)}` : MESES[m - 1].slice(0, 3); };
+  const nomeMes = mes => { const [a, m] = mes.split('-').map(Number); return `${maiuscula(MESES[m - 1])} de ${a}`; };
+  // A dica é a mesma dos outros gráficos (data-tip "título|valor"): no mouse e no foco.
+  return `<div class="pa-graf" style="--n:${n}"><div class="pa-barras">
+      ${v.map((x, i) => { const at = meses[i] === HOJE.slice(0, 7), tit = `${nomeMes(meses[i])}${at ? ' (até hoje)' : ''}`;
+        return `<div class="pc" tabindex="0" data-tip="${esc(`${tit}|${reaisCheio(x)}`)}" aria-label="${esc(`${tit}: ${reaisCheio(x)}`)}"><i class="b ${at ? 'atual' : ''}" style="height:${(x / mx * 100).toFixed(1)}%;--i:${i}"></i></div>`; }).join('')}
+      <span class="pa-media" style="bottom:${(media / mx * 100).toFixed(1)}%"><span>média ${reais(Math.round(media))}</span></span></div>
+    <div class="pa-x" aria-hidden="true">${meses.map(m => `<span class="${m === HOJE.slice(0, 7) ? 'atual' : ''}">${rotMes(m)}</span>`).join('')}</div></div>`;
+}
+function painelProduto(r) {
+  const d = prodDet.get(chaveProd(r.rotulo)) || { esperando: true };
+  const ok = !d.esperando && !d.erro;
+  const erroPa = `<div class="pa-erro">${ico('alert-triangle', 'ico ico-s')}${esc(d.erro || '')}<button class="ver" data-retentar-prod>Tentar de novo</button></div>`;
+  const comp = rotuloComparacao();
+  const linha = ok ? [
+    plural(d.os, 'O.S.', 'O.S.'), plural(d.clientes, 'cliente', 'clientes'),
+    d.itens ? `<b>${reais(Math.round(d.centavos / d.itens))}</b> por item` : '',
+    d.tabela_centavos > 0 ? `tabela <b>${reais(d.tabela_centavos)}</b>` : '',
+  ].filter(Boolean).join(' · ') : d.erro ? '' : '<span class="somando">' + ico('loader-circle') + 'buscando no banco…</span>';
+  const tend = ok && comp ? (d.anterior_centavos > 0 ? `${tendencia(r.centavos, d.anterior_centavos, comp)}<span>sobre ${esc(comp)}</span>` : `<span>sem venda em ${esc(comp)}</span>`) : '';
+  const porMes = secPa('a-itens', 'bar-chart-3', 'Por mês', 'últimos 12 meses', `<div class="pa-corpo">
+    <div class="pa-total"><b class="num">${reais(r.centavos, true)}</b>${tend}</div>
+    <p class="pa-linha">${linha}</p>${barrasProduto(r.rotulo)}</div>`);
+
+  const cor = l => d.cores?.[l] || CORES_LOCAL[l] || 'var(--tinta-fraca)';
+  const totLoc = ok ? soma(d.locais) : 0;
+  const locais = secPa('a-obs', 'map-pin', 'Onde foi produzido', '', !ok ? (d.erro ? erroPa : esperaPa()) : !d.locais.length ? vazio('Nenhum item no período.', 'map-pin')
+    : `<div class="medidor pa-medidor">${d.locais.map(l => `<i style="width:${(l.centavos / (totLoc || 1) * 100).toFixed(1)}%;background:${cor(l.local)}" title="${esc(l.local)}"></i>`).join('')}</div>
+      <ul class="pa-lista">${d.locais.map(l => `<li><span class="t"><i class="dot" style="background:${cor(l.local)}"></i><span>${esc(l.local)}</span></span><span class="v">${reais(l.centavos)}</span><span class="s">${pctTxt(l.centavos, totLoc)} do vendido</span></li>`).join('')}</ul>`);
+
+  const top = ok ? d.clientes_top : [], balcao = ok && d.balcao?.os ? d.balcao : null;
+  const quem = secPa('a-dados', 'users', 'Quem mais compra', 'no período', !ok ? (d.erro ? erroPa : esperaPa()) : !top.length && !balcao ? vazio('Nenhuma venda no período.', 'users')
+    : `<ul class="pa-lista">${top.map(c => `<li><span class="t"><span title="${esc(c.rotulo)}">${esc(c.rotulo)}</span></span><span class="v">${reais(c.centavos)}</span><span class="s">${plural(c.os, 'O.S.', 'O.S.')}</span><span class="vs">${pctTxt(c.centavos, r.centavos)}</span></li>`).join('')}
+      ${balcao ? `<li class="balcao"><span class="t"><span>Balcão (sem cadastro)</span></span><span class="v">${reais(balcao.centavos)}</span><span class="s">${plural(balcao.os, 'O.S.', 'O.S.')}</span><span class="vs">${pctTxt(balcao.centavos, r.centavos)}</span></li>` : ''}</ul>`);
+
+
+  return `${porMes}${locais}${quem}`;
 }
 
 /* ===== clientes ===== */
@@ -1578,6 +1715,8 @@ document.addEventListener('click', e => {
   const ped = t.closest('[data-ped]');
   if (ped) { const id = +ped.dataset.ped; dia.abertos.has(id) ? dia.abertos.delete(id) : dia.abertos.add(id); renderGaveta(); gvRaiz.querySelector(`[data-ped="${id}"]`)?.focus({ preventScroll: true }); return; }
   const prod = t.closest('[data-prod]'); if (prod) return alternarProduto(prod.dataset.prod);
+  if (t.closest('[data-retentar-prod]') && est.aberto) { prodDet.delete(chaveProd(est.aberto)); pedirDetalhe(est.aberto); return redesenharPainel(); }
+  const lp = t.closest('[data-linha-prod]'); if (lp) return abrirProduto(lp.dataset.linhaProd);
   const mais = t.closest('[data-mais]');
   if (mais) {
     if (mais.dataset.mais === 'prod') { est.limProd += 30; document.getElementById('tab-prod').innerHTML = linhasProdutos(); }
@@ -1599,6 +1738,7 @@ document.addEventListener('keydown', e => {
     if (popAberto) { const a = popAberto.ancora; fecharPop(); a?.focus(); return; }
     if (gavetaAberta()) return fecharGaveta();
     if (e.target.matches?.('input') && e.target.value) { e.target.value = ''; e.target.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    if (est.aberto && document.getElementById('det-prod')) return abrirProduto(est.aberto);
   }
   const digitando = e.target.matches?.('input, textarea');
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-categ]')) { e.preventDefault(); return abrirCateg(e.target.dataset.categ); }
@@ -1615,12 +1755,19 @@ addEventListener('message', e => {
     M = m.atual; ANT = m.anterior; ANT_PER = m.periodoAnterior; CORES_LOCAL = m.cores || {};
     est.carregando = false; est.erro = null; est.limProd = 30; est.limCli = 50;
     ajustarSelecao(); render('troca');
+    // O produto aberto continua aberto no período novo, se vendeu nele.
+    if (est.aberto && document.getElementById('det-prod')) { pedirDetalhe(est.aberto); redesenharPainel(); }
   }
   if (m.tipo === 'periodo-erro' && m.pedido === est.pedido) { est.carregando = false; est.erro = m.erro; render('quieto'); }
   if (m.tipo === 'calendario') { cal.meses[m.mes] = m.dias || {}; cal.hist[m.mes] = m.historico ?? null; redesenharCalendario(); }
   if (m.tipo === 'calendario-erro') { cal.erros[m.mes] = m.erro; redesenharCalendario(); }
   if (m.tipo === 'dia' && m.dia === dia.iso) { dia.pedidos = m.pedidos || []; renderGaveta(); }
   if (m.tipo === 'dia-erro' && m.dia === dia.iso) { dia.erro = m.erro; renderGaveta(); }
+  if (m.tipo === 'produto' || m.tipo === 'produto-erro') {
+    if (!prodDet.has(m.chave)) return;
+    prodDet.set(m.chave, m.tipo === 'produto' ? m.dados || {} : { erro: m.erro || 'Não deu para carregar o produto.' });
+    if (est.aberto && m.chave === chaveProd(est.aberto)) redesenharPainel();
+  }
   if (m.tipo === 'contas' && m.pedido === categ.pedido && m.categoria === categ.nome) { categ.contas = m.contas || []; renderGaveta(); }
 });
 addEventListener('resize', () => { fecharPop(); indicadorAnt = null; moverIndicador(); moverTrilho(tela.querySelector('.seg')); });
