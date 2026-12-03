@@ -546,13 +546,18 @@ const atrasada = p => !semAtraso(p) && p.prazo && (dias(p.prazo) < 0 || (dias(p.
 // o botão da gaveta) está escondida: a equipe não usa mais. O campo continua
 // gravado no banco ("aprovado") e o código fica; para voltar, é só pôr true.
 const COM_APROVACAO = false;
+// Entrega: a O.S. marcada como entrega (o campo "entrega") ou com a entrega
+// vendida como item ("ENTREGA", "TAXA DE ENTREGA"...).
+const temEntrega = p => !!p.entrega || p.itens.some(i => semAcento(i[1]).includes('entrega'));
+// Uma aba por etapa da produção: [id, nome na aba, status no banco].
+const POR_ETAPA = [['produzir', 'Produzir', 'Produzir'], ['producao', 'Produção', 'Produção'], ['avisar', 'Avisar', 'Avisar Cliente'], ['retirada', 'Retirada', 'Retirada']];
 const FILTROS = [
   { id: 'atrasadas', nome: 'Atrasadas', f: p => !semAtraso(p) && p.prazo && dias(p.prazo) < 0, alerta: true },
   { id: 'hoje', nome: 'Hoje', f: p => p.prazo === HOJE },
-  { id: 'horario', nome: 'Com horário', f: p => p.prazo && p.hora },
   { id: 'minhas', nome: 'Minhas', f: p => D.eu && p.resp.includes(D.eu) },
   { id: 'arte', nome: 'Aguardando OK', f: p => !p.arte },
-  { id: 'prontas', nome: 'Prontas p/ entrega', f: p => p.entrega },
+  { id: 'entrega', nome: 'Entrega', f: temEntrega },
+  ...POR_ETAPA.map(([id, nome, st]) => ({ id, nome, f: p => p.status === st })),
 ].filter(f => COM_APROVACAO || f.id !== 'arte');
 
 /* ===== estado ===== */
