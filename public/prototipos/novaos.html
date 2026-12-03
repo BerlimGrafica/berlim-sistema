@@ -733,7 +733,7 @@ function renderCliente() {
   // As ações do cliente, como as de qualquer bloco do sistema: ícones à direita,
   // com a dica ao passar o mouse. O lápis só com um cliente do cadastro.
   document.getElementById('cli-acoes').innerHTML = (c?.id ? `<button type="button" data-editar-cliente aria-label="Editar cliente" title="Editar cliente"><i data-lucide="pencil" class="ico ico-s"></i></button>` : '')
-    + `<button type="button" data-novo-cliente aria-label="Cliente novo (C)" title="Cliente novo · C"><i data-lucide="user-plus" class="ico ico-s"></i></button>`;
+    + `<button type="button" data-novo-cliente aria-label="Cliente novo (C)" title="Cliente novo (C)"><i data-lucide="user-plus" class="ico ico-s"></i></button>`;
   document.getElementById('cli-aviso').innerHTML = c?.problema ? `<div class="aviso-cliente"><i data-lucide="triangle-alert" class="ico" style="margin-top:2px"></i><div><b>Atenção: cliente problemático</b><span>Este cliente possui restrições ou histórico negativo na empresa. Fique atento.</span></div></div>` : '';
 }
 

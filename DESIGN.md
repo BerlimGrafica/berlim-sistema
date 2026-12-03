@@ -287,6 +287,8 @@ Linha com o título (a informação principal: cliente, conta, produto) em `titu
 ### Popover e toast
 Popover em superfície, raio 9px, sombra Popover, entra com 160ms deslizando 4px; itens com hover Realce e ✓ no selecionado. Toast escuro centrado no rodapé, 2,2s, com ícone de ✓ verde.
 
+**Dica.** Toda dica é desenhada, nunca o quadro nativo do navegador: caixa em `tinta` com texto em `superficie` (invertida no escuro), raio 7px, 12px/500, até 300px de largura, acima do elemento (abaixo se não couber). Aparece depois de um instante (.35s) e já direto ao passar para o vizinho; some ao clicar, rolar ou digitar; também aparece no foco pelo teclado. A tela só escreve o texto no `title` — quem desenha é `lib/prototipos/noSistema.js`, para todas as telas novas. Dica de gráfico com valor (`data-tip="título|valor"`) usa a mesma caixa, com o valor em negrito em cima. A dica traz informação que não cabe na linha (a descrição do item, a data por extenso, a frase inteira); a ação de um botão só de ícone vai na dica e no `aria-label`. Atalho vai entre parênteses no fim: "Fechar (Esc)", "Novo orçamento (N)".
+
 ### Dicas de teclado
 `kbd` de 10.5px com borda inferior de 2px, ao lado da ação ("Copiar texto `Enter`") e numa linha de dicas no rodapé da tela. Atalhos do sistema: `/` busca · `↑` `↓` navega · `Enter` age · `Esc` fecha ou limpa · `N` novo (item, O.S., texto) · `P` pagamento · `Ctrl S` salva. Letra só vale fora de campo de texto.
 

@@ -614,7 +614,9 @@ function avs(p, comNomes) {
 const statusBtn = p => `<button class="st" data-pop="status" data-id="${p.id}"><span class="dot" style="background:${COR[p.status] || '#6b7280'}"></span><span class="t">${esc(p.status)}</span>${ico('chevron-down', 'ico ico-s chev')}</button>`;
 function itensChips(p) {
   if (!p.itens.length) return `<span class="resumo" title="${esc(p.resumo)}">${esc(p.resumo)}</span>`;
-  return `<div class="its">${p.itens.map(([iid, nome, ok]) => `<button class="it ${ok ? 'ok' : ''}" data-acao="item" data-id="${p.id}" data-item="${iid}" title="${ok ? 'Feito — marcar como pendente' : 'Marcar como feito'}">${ico(ok ? 'check' : 'circle', 'ico')}<span>${esc(nome)}</span></button>`).join('')}</div>`;
+  // A dica do item é a descrição dele (a especificação da O.S.); sem descrição,
+  // o nome, que pode estar cortado. O que o clique faz vai no aria-label.
+  return `<div class="its">${p.itens.map(([iid, nome, ok, desc]) => `<button class="it ${ok ? 'ok' : ''}" data-acao="item" data-id="${p.id}" data-item="${iid}" title="${esc((desc || '').trim() || nome)}" aria-label="${esc(nome)}: ${ok ? 'feito, marcar como pendente' : 'marcar como feito'}">${ico(ok ? 'check' : 'circle', 'ico')}<span>${esc(nome)}</span></button>`).join('')}</div>`;
 }
 const quando = d => `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 function flags(p, cls = '') {

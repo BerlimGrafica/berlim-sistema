@@ -1049,7 +1049,7 @@ function linhaProducao(p, dir = '', tom = '') {
   else corpo = `<span class="prod-item">${itens.length ? itens.map(nome).join(' + ') : esc(legivel(p.resumo || 'Sem itens lançados'))}</span>`;
   const feitosTxt = !feitos.length ? '' : `<span class="prod-feitos">${ico('check', 'ico ico-s')}${aFazer.length ? `feito: ${feitos.map(nome).join(', ')}` : 'tudo feito'}</span>`;
   const rodape = `<span class="prod-rodape"><span>${esc(p.cliente)}</span><span class="oid">O.S. ${p.id}</span>${foraDeCasa(p).length ? `<span>${esc(foraDeCasa(p).join(', '))}</span>` : ''}${temEntrega(p) ? `<span class="tag-entrega">${ico('truck')}Entrega</span>` : ''}</span>`;
-  return `<li${tom ? ` class="tom-${tom}"` : ''}><a class="lin prod" href="#" data-os="${p.id}" title="Abrir a O.S. ${p.id}"><span class="prod-txt">${corpo}${feitosTxt}${rodape}</span>${dir ? `<span class="prod-dir">${dir}</span>` : ''}</a></li>`;
+  return `<li${tom ? ` class="tom-${tom}"` : ''}><a class="lin prod" href="#" data-os="${p.id}" title="Abrir a O.S. #${p.id}"><span class="prod-txt">${corpo}${feitosTxt}${rodape}</span>${dir ? `<span class="prod-dir">${dir}</span>` : ''}</a></li>`;
 }
 
 // A lista da produção em grupos de prazo. A data sai da linha e vira cabeçalho;

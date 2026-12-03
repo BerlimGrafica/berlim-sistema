@@ -653,7 +653,7 @@ function renderQuadro() {
           const r = ult[t], d = r ? diasDesde(r.data) : null, velha = velhas.has(t);
           const tit = `${tinta(t).rotulo} na ${m.nome}: ${r ? `última carga ${quandoLongo(r.data)}` : 'sem carga registrada'}${velha ? ' — a mais antiga' : ''}`;
           return podeRegistrar
-            ? `<button class="q-cel ${velha ? 'velha' : ''}" data-acao="carga-tinta" data-id="${m.id}" data-tinta="${esc(t)}" title="${esc(tit)}. Toque para registrar a carga."><span>${idade(d)}</span><small>a mais antiga</small>${ico('plus', 'q-mais')}</button>`
+            ? `<button class="q-cel ${velha ? 'velha' : ''}" data-acao="carga-tinta" data-id="${m.id}" data-tinta="${esc(t)}" title="${esc(tit)} · clique para registrar a carga"><span>${idade(d)}</span><small>a mais antiga</small>${ico('plus', 'q-mais')}</button>`
             : `<span class="q-cel ${velha ? 'velha' : ''}" title="${esc(tit)}"><span>${idade(d)}</span><small>a mais antiga</small></span>`;
         }).join('')}
         <span class="q-cont">${contadorDe(m.id)}</span>

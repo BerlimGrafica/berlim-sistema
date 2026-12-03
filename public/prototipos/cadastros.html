@@ -714,7 +714,7 @@ function linhaCli(c, ts) {
 function linhaProd(p, ts, i) {
   const arrasta = !est.busca;
   return `<div class="lin l-prod ${arrasta ? '' : 'sem-alca'} ${marcaLinha(p)}" data-reg="${p.id}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(p.nome)}" ${arrasta ? 'draggable="true"' : ''}>
-    <span class="alca" title="Arraste para mudar a ordem" aria-hidden="true">${ico('grip-vertical', 'ico ico-s')}</span>
+    <span class="alca" title="Arrastar para mudar a ordem" aria-hidden="true">${ico('grip-vertical', 'ico ico-s')}</span>
     <span class="cod" title="Nº do produto">${realce('#' + p.id, ts)}</span>
     <div class="lin-txt"><div class="lin-tit"><span class="t">${realce(p.nome, ts)}</span></div>
       <div class="lin-sub"><span class="mob">#${p.id} · ${p.preco ? 'R$ ' + reais(p.preco) + (p.texto ? ' · ' : '') : ''}</span>${realce(p.texto.split(/\r?\n/).join(' '), ts)}</div></div>
