@@ -25,7 +25,7 @@ export default function ProdutoModal() {
                     </div>
                     <div>
                         <label className="block text-corpo font-medium mb-1.5 text-tinta-corpo">Preço Base (R$)</label>
-                        <input required value={novoProduto.preco_base} onChange={e => setNovoProduto({...novoProduto, preco_base: formatarMoeda(e.target.value)})} className="w-full bg-elevado border border-borda-forte rounded px-3 py-2 text-corpo outline-none focus:border-brand dark:text-white font-medium transition" placeholder="0,00" />
+                        <input value={novoProduto.preco_base} onChange={e => setNovoProduto({...novoProduto, preco_base: formatarMoeda(e.target.value)})} className="w-full bg-elevado border border-borda-forte rounded px-3 py-2 text-corpo outline-none focus:border-brand dark:text-white font-medium transition" placeholder="0,00" />
                     </div>
                     <div className="flex justify-end gap-3"><button type="button" onClick={modal.fechar} className="px-4 py-2 rounded text-corpo font-medium text-tinta-suave hover:bg-realce transition">Cancelar</button><button type="submit" disabled={salvandoProduto} className="px-5 py-2 rounded text-corpo font-medium bg-brand text-white hover:bg-brandHover transition shadow-sm disabled:opacity-50">{salvandoProduto ? 'Salvando...' : 'Salvar'}</button></div>
                 </form>

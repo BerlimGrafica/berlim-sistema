@@ -1367,11 +1367,10 @@ function cadastrarProduto() {
   abrirSub('Produto novo', `
     <label class="campo"><span>Nome do produto <b class="req">*</b></span><input class="linha-in" name="nome" value="${esc(rasc.nome.toUpperCase())}" placeholder="Ex.: ADESIVO VINIL BRANCO - M²"></label>
     <label class="campo"><span>Descrição / texto padrão</span><textarea class="linha-in" name="texto" rows="2" placeholder="Texto que entra como especificação ao puxar o produto"></textarea></label>
-    <label class="campo" style="max-width:180px"><span>Preço base (R$) <b class="req">*</b></span><input class="linha-in dir-in" name="preco" placeholder="0,00" inputmode="decimal" data-moeda></label>`,
+    <label class="campo" style="max-width:180px"><span>Preço base (R$)</span><input class="linha-in dir-in" name="preco" placeholder="0,00" inputmode="decimal" data-moeda></label>`,
     'Salvar produto', sub => {
       const nome = sub.querySelector('[name=nome]'), preco = sub.querySelector('[name=preco]');
       if (!nome.value.trim()) { nome.classList.add('erro'); nome.focus(); return false; }
-      if (!(lerValor(preco.value) > 0)) { preco.classList.add('erro'); preco.focus(); return false; }
       const dados = { nome: nome.value.trim().toUpperCase(), preco_base: Math.round(lerValor(preco.value) * 100), texto_padrao: sub.querySelector('[name=texto]').value.trim() };
       if (POR_CIMA) {
         // Grava pelo sistema (criarProduto) e entra no catálogo daqui também.
